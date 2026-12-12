@@ -132,6 +132,9 @@ export default function SummaryScreen({
         {/* TV Graphic Scorecard View */}
         <BroadcastScorecard
           teamName={innings.team}
+          opponentName={innings.bowlingTeam || (innings.team === matchSettings?.team1 ? matchSettings?.team2 : matchSettings?.team1)}
+          oversLimit={matchSettings?.format === 'test' ? null : matchSettings?.overs}
+          completed
           runs={innings.runs}
           wickets={innings.wickets}
           balls={innings.balls}
@@ -268,8 +271,8 @@ export default function SummaryScreen({
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', paddingBottom: '70px' }}>
       {/* Trophy Header Section */}
       <div style={{ textAlign: 'center', margin: '12px 0' }}>
-        <div style={{ display: 'inline-flex', padding: '10px', background: 'rgba(0, 255, 136, 0.1)', borderRadius: '50%', marginBottom: '8px' }}>
-          <Trophy size={36} color="#00ff88" style={{ filter: 'drop-shadow(0 0 10px rgba(0, 255, 136, 0.5))' }} />
+        <div style={{ display: 'inline-flex', padding: '10px', background: 'var(--soft-surface)', borderRadius: '50%', marginBottom: '8px' }}>
+          <Trophy size={36} color="var(--primary)" />
         </div>
         
         {/* Match Result Banner */}

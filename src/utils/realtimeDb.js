@@ -1,5 +1,6 @@
 import { getApp, getApps, initializeApp } from '@firebase/app';
 import { getDatabase, onValue, ref, remove, set } from '@firebase/database';
+import { createMatchStart, recordFixtureStart } from './matchDates';
 
 const ROOT_PATH = 'gully-cricket';
 
@@ -174,9 +175,14 @@ export const subscribeToMatches = (listener) => subscribe('matches', listener, [
 export const upsertMatch = (match) => {
   const matches = getMatches();
   const existingMatch = matches.find((item) => item.id === match.id);
+  const startedAt = existingMatch?.startedAt || match.startedAt || (match.screen === 'GAME' ? new Date().toISOString() : null);
   const syncedMatch = {
     ...match,
-    date: match.date || existingMatch?.date || new Date().toLocaleString(),
+    startedAt,
+    startTimeZone: existingMatch?.startTimeZone || Intl.DateTimeFormat().resolvedOptions().timeZone,
+    date: startedAt && !existingMatch?.startedAt
+      ? new Date(startedAt).toLocaleString()
+      : match.date || existingMatch?.date || new Date().toLocaleString(),
     _updatedAt: Date.now(),
     _updatedBy: clientId,
   };
@@ -188,6 +194,12 @@ export const upsertMatch = (match) => {
 
   cacheAndNotify('matches', nextMatches);
   void writeRemote(`matches/${syncedMatch.id}`, syncedMatch);
+  if (startedAt && match.matchSettings?.tournamentId) {
+    const store = getTournamentData(null);
+    const nextStore = recordFixtureStart(store, match.matchSettings.tournamentId,
+      match.matchSettings.tournamentMatchId, match.id, createMatchStart(startedAt, syncedMatch.startTimeZone));
+    if (nextStore !== store) saveTournamentData(nextStore);
+  }
   return syncedMatch;
 };
 

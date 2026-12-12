@@ -60,8 +60,8 @@ export default function TossScreen({ team1, team2, onTossComplete, onBack }) {
         </div>
       )}
       <div style={{ textAlign: 'center', margin: '4px 0 16px' }}>
-        <div style={{ display: 'inline-flex', padding: '12px', background: 'rgba(0, 210, 255, 0.1)', borderRadius: '50%', marginBottom: '12px' }}>
-          <HelpCircle size={40} color="#00d2ff" />
+        <div style={{ display: 'inline-flex', padding: '12px', background: 'var(--soft-surface)', borderRadius: '50%', marginBottom: '12px' }}>
+          <HelpCircle size={40} color="var(--primary)" />
         </div>
         <h2 style={{ fontSize: '1.8rem', textTransform: 'uppercase' }}>The Toss</h2>
         <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
@@ -87,8 +87,8 @@ export default function TossScreen({ team1, team2, onTossComplete, onBack }) {
             fontWeight: '600', 
             padding: '8px 16px', 
             borderRadius: '20px', 
-            background: 'rgba(0, 255, 136, 0.1)',
-            border: '1px solid rgba(0, 255, 136, 0.2)',
+            background: 'var(--soft-surface)',
+            border: '1px solid var(--card-border)',
             textAlign: 'center',
             width: '100%'
           }}>

@@ -8,10 +8,10 @@ import HistoryScreen from './components/HistoryScreen';
 import PlayersTab from './components/PlayersTab';
 import IncompleteMatchesTab from './components/IncompleteMatchesTab';
 import TournamentTab from './components/TournamentTab';
-import AuctionTab from './components/AuctionTab';
 import Navbar from './components/Navbar';
 import {
   getSyncClientId,
+  getMatches,
   subscribeToMatches,
   subscribeToPlayers,
   updateTournamentMatchResult,
@@ -23,6 +23,7 @@ import { determineMatchOutcome } from './utils/matchOutcome';
 const cloneState = (stateObj) => JSON.parse(JSON.stringify(stateObj));
 
 const THEME_STORAGE_KEY = 'gully-cricket-theme';
+const AVAILABLE_TABS = new Set(['scorecard', 'tournament', 'players', 'incomplete', 'history']);
 
 const ensureInningsShape = (inn, battingTeam = 'Team 1', bowlingTeam = 'Team 2') => ({
   team: inn?.team || battingTeam || 'Team 1',
@@ -90,12 +91,12 @@ export default function App() {
   const lastRemoteVersion = useRef(0);
 
   useEffect(() => {
-    document.documentElement.dataset.theme = 'sky';
-    document.documentElement.style.colorScheme = 'dark';
-    window.localStorage.setItem(THEME_STORAGE_KEY, 'sky');
+    document.documentElement.dataset.theme = 'light';
+    document.documentElement.style.colorScheme = 'light';
+    window.localStorage.setItem(THEME_STORAGE_KEY, 'light');
 
     const themeColor = document.querySelector('meta[name="theme-color"]');
-    themeColor?.setAttribute('content', '#121622');
+    themeColor?.setAttribute('content', '#f5f7fc');
   }, []);
 
   // Central navigation function synchronized with browser history
@@ -133,7 +134,7 @@ export default function App() {
       isPopNavigating.current = true;
       const state = e.state;
       if (state) {
-        if (state.tab) setActiveTab(state.tab);
+        setActiveTab(AVAILABLE_TABS.has(state.tab) ? state.tab : 'scorecard');
         if (state.screen) setScreen(state.screen);
       } else {
         setActiveTab('scorecard');
@@ -852,6 +853,22 @@ export default function App() {
 
   // Launch a Tournament match into the scorecard
   const handleStartTournamentMatch = (matchInfo) => {
+    const existing = getMatches().find((match) =>
+      match.matchSettings?.tournamentId === matchInfo.tournamentId
+      && String(match.matchSettings?.tournamentMatchId) === String(matchInfo.matchNumber)
+    );
+    if (existing) {
+      if (existing.status === 'Completed' || existing.screen === 'SUMMARY') handleViewStats(existing);
+      else handleContinueMatch(existing);
+      return;
+    }
+    setToss(null);
+    setInningsList([]);
+    setCurrentInningsIndex(0);
+    setStrikerName('');
+    setNonStrikerName('');
+    setBowlerName('');
+    setHistory([]);
     setMatchSettings({
       team1: matchInfo.team1 || 'Team Assasins',
       team2: matchInfo.team2 || 'Team Battle',
@@ -953,10 +970,6 @@ export default function App() {
 
         {activeTab === 'tournament' && (
           <TournamentTab onStartTournamentMatch={handleStartTournamentMatch} />
-        )}
-
-        {activeTab === 'auction' && (
-          <AuctionTab onNavigateToTournament={() => navigateTo('tournament', 'SETUP')} />
         )}
 
         {activeTab === 'players' && (

@@ -127,7 +127,7 @@ export default function PlayersTab() {
   return (
     <div className="players-tab-container" style={{ paddingBottom: '70px' }}>
       {/* Header & Add Button */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+      <div className="directory-heading" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
         <div>
           <h2 style={{ fontSize: '1.4rem', margin: 0 }}>👥 Player Directory</h2>
           <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>

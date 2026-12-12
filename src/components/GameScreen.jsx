@@ -294,10 +294,10 @@ export default function GameScreen({
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', position: 'relative', paddingBottom: '70px' }}>
+    <div className="game-screen" style={{ display: 'flex', flexDirection: 'column', minHeight: '100%', position: 'relative', paddingBottom: '8px' }}>
       
       {/* Top Header Actions (Share & Day Stumps) */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+      <div className="game-actions" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
         <span className="badge badge-active">
           {isTest ? `Innings ${currentInningsIndex + 1}` : 'Live Match'}
         </span>
@@ -326,6 +326,8 @@ export default function GameScreen({
       {/* Broadcast TV Style Scorecard Header */}
       <BroadcastScorecard
         teamName={currentInnings.team}
+        opponentName={currentInnings.bowlingTeam}
+        oversLimit={isTest ? null : totalOvers}
         runs={totalRuns}
         wickets={totalWickets}
         balls={totalBalls}
@@ -338,6 +340,8 @@ export default function GameScreen({
 
       {/* TV BROADCAST HORIZONTAL PLAYER BANNER WITH POP-OUT AVATARS (Matching Reference Image) */}
       <BroadcastPlayerBanner
+        battingTeam={currentInnings.team}
+        bowlingTeam={currentInnings.bowlingTeam}
         strikerName={strikerName}
         strikerStats={strikerStats}
         nonStrikerName={nonStrikerName}
@@ -448,7 +452,7 @@ export default function GameScreen({
       )}
 
       {/* Scoring Keypad Controls */}
-      <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: '8px', paddingTop: '8px' }}>
+      <div className="scoring-controls" style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: '8px', paddingTop: '8px' }}>
         <div className="keypad-grid">
           {/* Normal Runs */}
           <button className="keypad-btn runs" onClick={() => handleScoring(0)} disabled={legalBallsInOver === 6}>0<span className="label">Dot</span></button>
@@ -479,7 +483,7 @@ export default function GameScreen({
 
           {/* Wicket */}
           <button className="keypad-btn out" onClick={() => setShowWicketModal(true)} disabled={legalBallsInOver === 6}>
-            OUT 🛑 <span className="label" style={{ color: 'rgba(255, 23, 68, 0.8)' }}>Dismissal</span>
+            Wicket <span className="label">Dismissal</span>
           </button>
         </div>
 

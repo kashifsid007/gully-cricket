@@ -99,17 +99,17 @@ export default function ShareModal({
     canvas.height = height;
     const ctx = canvas.getContext('2d');
 
-    // Canvas Background - Indigo Broadcast Gradient
+    // Canvas background using the light app palette
     const bgGradient = ctx.createLinearGradient(0, 0, width, height);
-    bgGradient.addColorStop(0, '#060b26');
-    bgGradient.addColorStop(0.5, '#111a42');
-    bgGradient.addColorStop(1, '#081738');
+    bgGradient.addColorStop(0, '#f5f7fc');
+    bgGradient.addColorStop(0.5, '#f5f7fc');
+    bgGradient.addColorStop(1, '#f5f7fc');
     ctx.fillStyle = bgGradient;
     ctx.fillRect(0, 0, width, height);
 
     // Dynamic Accent Geometry Lines
     ctx.save();
-    ctx.fillStyle = 'rgba(0, 229, 255, 0.15)';
+    ctx.fillStyle = 'rgba(36, 87, 214, 0.04)';
     ctx.beginPath();
     ctx.moveTo(width - 150, 0);
     ctx.lineTo(width, 0);
@@ -117,7 +117,7 @@ export default function ShareModal({
     ctx.closePath();
     ctx.fill();
 
-    ctx.fillStyle = 'rgba(123, 31, 162, 0.2)';
+    ctx.fillStyle = 'rgba(36, 87, 214, 0.04)';
     ctx.beginPath();
     ctx.moveTo(0, height - 120);
     ctx.lineTo(150, height);
@@ -127,35 +127,35 @@ export default function ShareModal({
     ctx.restore();
 
     // Outer Glow Border Box
-    ctx.strokeStyle = 'rgba(0, 229, 255, 0.4)';
+    ctx.strokeStyle = '#d6dfef';
     ctx.lineWidth = 4;
     ctx.strokeRect(16, 16, width - 32, height - 32);
 
     // App Header
-    ctx.fillStyle = '#00e5ff';
+    ctx.fillStyle = '#2457d6';
     ctx.font = 'bold 20px sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('⚡ GULLY CRICKET SCORECARD ⚡', width / 2, 60);
 
     // Match Teams Title
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = '#101d3d';
     ctx.font = 'bold 26px sans-serif';
     ctx.fillText(`${matchSettings?.team1 || 'TEAM A'}  VS  ${matchSettings?.team2 || 'TEAM B'}`, width / 2, 105);
 
-    ctx.fillStyle = '#94a3b8';
+    ctx.fillStyle = '#465572';
     ctx.font = '16px sans-serif';
     const fmtText = matchSettings?.format === 'test' ? 'Test Match' : `${matchSettings?.overs || 5} Overs Match`;
     ctx.fillText(fmtText, width / 2, 135);
 
-    // Broadcast TV Score Box (Dark Blue Panel)
+    // Royal blue score panel
     const boxX = 40;
     const boxY = 160;
     const boxW = width - 80;
     const boxH = 260;
 
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+    ctx.fillStyle = '#2457d6';
     ctx.fillRect(boxX, boxY, boxW, boxH);
-    ctx.strokeStyle = '#00e5ff';
+    ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 2;
     ctx.strokeRect(boxX, boxY, boxW, boxH);
 
@@ -169,7 +169,7 @@ export default function ShareModal({
     ctx.textAlign = 'right';
     ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 50px sans-serif';
-    ctx.fillText(`${runs}-${wickets}`, boxX + boxW - 30, boxY + 75);
+    ctx.fillText(`${runs}/${wickets}`, boxX + boxW - 30, boxY + 75);
 
     // Line separator
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
@@ -192,12 +192,12 @@ export default function ShareModal({
 
     // Run Rate (Row 3)
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#00e5ff';
+    ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 24px sans-serif';
     ctx.fillText('RUN RATE', boxX + 30, boxY + 220);
 
     ctx.textAlign = 'right';
-    ctx.fillStyle = '#00e5ff';
+    ctx.fillStyle = '#ffffff';
     ctx.font = 'bold 26px sans-serif';
     ctx.fillText(runRate, boxX + boxW - 30, boxY + 220);
 
@@ -205,13 +205,13 @@ export default function ShareModal({
     let currentY = boxY + boxH + 45;
     if (stumpsStatus) {
       ctx.textAlign = 'center';
-      ctx.fillStyle = '#ffea00';
+      ctx.fillStyle = '#946000';
       ctx.font = 'bold 22px sans-serif';
       ctx.fillText(`🌙 ${stumpsStatus.toUpperCase()}`, width / 2, currentY);
       currentY += 40;
     } else if (resultText) {
       ctx.textAlign = 'center';
-      ctx.fillStyle = '#00ff88';
+      ctx.fillStyle = '#2457d6';
       ctx.font = 'bold 20px sans-serif';
       ctx.fillText(`📢 ${resultText}`, width / 2, currentY);
       currentY += 40;
@@ -219,42 +219,42 @@ export default function ShareModal({
 
     // Active Batting & Bowling Stats Card
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = '#101d3d';
     ctx.font = 'bold 20px sans-serif';
     ctx.fillText('CURRENT PLAYERS', 40, currentY);
     currentY += 30;
 
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
+    ctx.fillStyle = '#ffffff';
     ctx.fillRect(40, currentY, width - 80, 160);
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+    ctx.strokeStyle = '#d6dfef';
     ctx.strokeRect(40, currentY, width - 80, 160);
 
     let statsY = currentY + 40;
 
     if (strikerName && strikerStats) {
-      ctx.fillStyle = '#00ff88';
+      ctx.fillStyle = '#2457d6';
       ctx.font = 'bold 18px sans-serif';
       ctx.fillText(`🏏 ${strikerName} (Striker):`, 55, statsY);
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = '#101d3d';
       ctx.fillText(`${strikerStats.runs} (${strikerStats.balls}b)  [4s: ${strikerStats.fours} | 6s: ${strikerStats.sixes}]`, 300, statsY);
       statsY += 40;
     }
 
     if (nonStrikerName && nonStrikerStats) {
-      ctx.fillStyle = '#94a3b8';
+      ctx.fillStyle = '#465572';
       ctx.font = '18px sans-serif';
       ctx.fillText(`🚶‍♂️ ${nonStrikerName}:`, 55, statsY);
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = '#101d3d';
       ctx.fillText(`${nonStrikerStats.runs} (${nonStrikerStats.balls}b)`, 300, statsY);
       statsY += 40;
     }
 
     if (bowlerName && bowlerStats) {
       const bOv = `${Math.floor(bowlerStats.balls / 6)}.${bowlerStats.balls % 6}`;
-      ctx.fillStyle = '#00d2ff';
+      ctx.fillStyle = '#2457d6';
       ctx.font = 'bold 18px sans-serif';
       ctx.fillText(`🥎 ${bowlerName} (Bowler):`, 55, statsY);
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = '#101d3d';
       ctx.fillText(`${bowlerStats.wickets}-${bowlerStats.runs} (${bOv} ov)`, 300, statsY);
     }
 
@@ -287,6 +287,9 @@ export default function ShareModal({
         <div ref={cardRef} style={{ marginBottom: '20px' }}>
           <BroadcastScorecard
             teamName={teamName}
+            opponentName={currentInnings?.bowlingTeam || (teamName === matchSettings?.team1 ? matchSettings?.team2 : matchSettings?.team1)}
+            oversLimit={matchSettings?.format === 'test' ? null : matchSettings?.overs}
+            completed={Boolean(resultText)}
             runs={runs}
             wickets={wickets}
             balls={balls}

@@ -59,7 +59,7 @@ export default function IncompleteMatchesTab({ onResumeMatch }) {
                         {isTest ? 'Test Match' : `${match.matchSettings?.overs} Overs`}
                       </span>
                       {match.stumpsStatus && (
-                        <span className="badge" style={{ background: 'rgba(147, 51, 234, 0.2)', color: '#c084fc', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                        <span className="badge" style={{ background: 'rgba(147, 51, 234, 0.2)', color: '#7543a3', display: 'flex', alignItems: 'center', gap: '4px' }}>
                           <Moon size={10} /> {match.stumpsStatus}
                         </span>
                       )}
@@ -85,7 +85,7 @@ export default function IncompleteMatchesTab({ onResumeMatch }) {
                       {currentInnings?.team}: {runs}/{wickets} <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', fontWeight: 'normal' }}>({oversStr} ov)</span>
                     </div>
                     {match.matchSettings?.format === 'limited' && match.currentInningsIndex === 1 && match.inningsList?.[0] && (
-                      <div style={{ fontSize: '0.78rem', color: '#5ec8f8', fontWeight: 700, marginTop: '2px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                      <div style={{ fontSize: '0.78rem', color: 'var(--primary)', fontWeight: 700, marginTop: '2px', display: 'flex', alignItems: 'center', gap: '4px' }}>
                         <span>🎯 Need {Math.max(0, (match.inningsList[0].runs + 1) - runs)} runs in {Math.max(0, ((Number(match.matchSettings?.overs) || 5) * 6) - balls)} balls</span>
                       </div>
                     )}

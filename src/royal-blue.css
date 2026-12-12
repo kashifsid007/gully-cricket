@@ -1,0 +1,163 @@
+﻿/* Royal Blue: the light clubhouse interface. Loaded after the legacy themes. */
+:root[data-theme="light"] {
+  --bg-color: #e9edf6;
+  --bg-gradient: none;
+  --app-bg: #f5f7fc;
+  --card-bg: #ffffff;
+  --toolbar-bg: #ffffff;
+  --nav-bg: #ffffff;
+  --field-bg: #ffffff;
+  --soft-surface: #edf2ff;
+  --surface-solid: #ffffff;
+  --divider: #dce3f0;
+  --card-border: #d6dfef;
+  --primary: #2457d6;
+  --primary-glow: rgba(36, 87, 214, 0.15);
+  --secondary: #2457d6;
+  --secondary-glow: rgba(36, 87, 214, 0.12);
+  --accent: #dc2839;
+  --text-primary: #101d3d;
+  --text-secondary: #465572;
+  --text-muted: #64718b;
+  --success: #16754c;
+  --error: #dc2839;
+  --warning: #946000;
+  --overlay-bg: rgba(16, 29, 61, 0.45);
+  --shadow-sm: 0 2px 6px rgba(24, 48, 96, 0.04);
+  --shadow-md: 0 5px 18px rgba(24, 48, 96, 0.06);
+  --shadow-lg: 0 16px 40px rgba(24, 48, 96, 0.12);
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 20px;
+}
+:root[data-theme="light"] .app-container { border: 1px solid var(--divider); box-shadow: var(--shadow-lg); }
+:root[data-theme="light"] .app-toolbar { min-height: 62px; padding: 16px 20px; border-color: var(--divider); box-shadow: none; }
+:root[data-theme="light"] .app-brand-mark { font-size: 1.15rem; letter-spacing: -0.035em; gap: 10px; }
+:root[data-theme="light"] .app-brand-ball { width: 27px; height: 27px; background: var(--primary); box-shadow: none; }
+:root[data-theme="light"] .app-brand-ball::after { inset: 3px 10px; border-left: 2px dashed white; }
+:root[data-theme="light"] .app-content-area { padding: 20px 18px; }
+:root[data-theme="light"] :is(.card, .history-card, .player-card) { background: white; border: 1px solid var(--card-border); box-shadow: var(--shadow-sm); }
+:root[data-theme="light"] :is(.card, .history-card):hover { border-color: #beccef; box-shadow: var(--shadow-sm); }
+:root[data-theme="light"] :is(.btn, .keypad-btn, .format-card) { font-family: var(--font-body); letter-spacing: 0; }
+:root[data-theme="light"] :is(.btn-primary, .btn-accent, .tournament-fab) { background: var(--primary); color: white; box-shadow: none; text-shadow: none; border-radius: 12px; }
+:root[data-theme="light"] :is(.btn-primary, .btn-accent, .tournament-fab):hover { background: #1948bd; box-shadow: var(--shadow-sm); }
+:root[data-theme="light"] .btn-secondary { background: white; color: var(--text-primary); border: 1px solid var(--card-border); box-shadow: none; }
+:root[data-theme="light"] .btn-secondary:hover { background: var(--soft-surface); border-color: #beccef; }
+:root[data-theme="light"] .btn-danger { background: var(--error); box-shadow: none; }
+:root[data-theme="light"] :is(.form-input, .form-select):focus { border-color: var(--primary) !important; box-shadow: 0 0 0 3px var(--primary-glow); outline: none; }
+:root[data-theme="light"] input[type="range"] { accent-color: var(--primary); box-shadow: none; }
+:root[data-theme="light"] :is(button, a, input, select):focus-visible { outline: 3px solid #809ff2; outline-offset: 3px; }
+:root[data-theme="light"] button:disabled { cursor: not-allowed; opacity: 0.45; transform: none; }
+:root[data-theme="light"] .form-label { font-size: 0.76rem; letter-spacing: 0.025em; text-transform: none; }
+.setup-intro { padding: 8px 0 24px; }
+.setup-eyebrow { color: var(--primary); font-size: 0.66rem; font-weight: 800; letter-spacing: 0.14em; }
+.setup-intro h1 { margin: 8px 0; font-size: 2rem; letter-spacing: -0.055em; line-height: 1.1; }
+.setup-intro p { color: var(--text-secondary); font-size: 0.82rem; line-height: 1.5; }
+:root[data-theme="light"] .broadcast-input-card { padding: 18px; margin-bottom: 0; }
+:root[data-theme="light"] .format-card { font: inherit; text-align: left; cursor: pointer; padding: 14px 10px; box-shadow: none; }
+:root[data-theme="light"] .format-card.selected { background: var(--soft-surface) !important; border-color: var(--primary) !important; box-shadow: 0 0 0 1px var(--primary); }
+:root[data-theme="light"] .format-card h4 { font-size: 0.85rem; }
+:root[data-theme="light"] .format-card p { font-size: 0.71rem; line-height: 1.5; margin-top: 5px; }
+
+/* The score is the primary visual anchor, with live context outside the card. */
+.match-scorecard { margin-bottom: 12px; }
+.match-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 3px 0 17px; }
+.match-heading h1 { font-size: 1.35rem; letter-spacing: -0.04em; line-height: 1.3; overflow-wrap: anywhere; }
+.match-heading h1 span { color: var(--text-muted); font-size: 0.85em; font-weight: 500; }
+.score-live-badge { flex-shrink: 0; display: inline-flex; align-items: center; gap: 5px; background: var(--error); color: white; padding: 5px 8px; border-radius: 6px; font-size: 0.65rem; font-weight: 800; letter-spacing: 0.04em; }
+.score-live-badge > span { width: 6px; height: 6px; border-radius: 50%; background: white; }
+.score-hero { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 19px 20px; background: var(--primary); color: white; border-radius: 16px; }
+.score-total { min-width: 0; display: flex; flex-direction: column; }
+.score-team-label { font-size: 0.65rem; font-weight: 600; opacity: 0.85; overflow-wrap: anywhere; }
+.score-total > strong { font-family: var(--font-title); font-size: clamp(2.6rem, 13vw, 4.1rem); font-weight: 800; line-height: 1.08; letter-spacing: -0.055em; font-variant-numeric: tabular-nums; }
+.score-details { display: flex; flex-direction: column; gap: 8px; border-left: 1px solid #ffffff60; padding: 4px 0 4px 16px; font-size: 0.79rem; flex-shrink: 0; }
+.score-stumps { padding-top: 8px; font-size: 0.78rem; color: var(--text-secondary); }
+:root[data-theme="light"] .broadcast-test-summary { background: transparent; box-shadow: none; padding: 8px 0 0; }
+:root[data-theme="light"] .test-inn-pill { background: white; border: 1px solid var(--divider); color: var(--text-secondary); box-shadow: none; }
+:root[data-theme="light"] .test-inn-pill.active { background: var(--soft-surface); border-color: var(--primary); color: var(--primary); }
+
+/* Compact player rows retain photos, renaming, strike swapping and bowler figures. */
+:root[data-theme="light"] .tv-player-banner-container { display: flex; flex-direction: column; padding: 0 12px; margin: 0 0 10px; border-radius: 14px; background: white !important; border-color: var(--card-border) !important; box-shadow: none !important; }
+:root[data-theme="light"] .tv-player-cell { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 10px; padding: 9px 0; border-right: 0; border-bottom: 1px solid var(--divider); text-align: left; }
+:root[data-theme="light"] .tv-player-cell:last-child { border-bottom: 0; }
+:root[data-theme="light"] .tv-popout-avatar { position: relative; inset: auto; transform: none; flex-shrink: 0; width: 30px; height: 30px; border: 1px solid var(--card-border); box-shadow: none; }
+:root[data-theme="light"] .tv-popout-avatar:hover { transform: scale(1.06); }
+:root[data-theme="light"] .tv-avatar-initials { background: var(--soft-surface); color: var(--primary); font-size: 0.65rem; }
+:root[data-theme="light"] .tv-avatar-initials.bowler { background: #f1edfc; color: #633caf; }
+:root[data-theme="light"] .tv-player-info { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; }
+:root[data-theme="light"] .tv-player-name-row { justify-content: flex-start; width: auto; min-width: 0; gap: 6px; }
+:root[data-theme="light"] .tv-player-name { max-width: none; font-size: 0.84rem; letter-spacing: 0; text-transform: capitalize; }
+:root[data-theme="light"] .tv-player-score-main { font-size: 1rem; flex-shrink: 0; }
+:root[data-theme="light"] .tv-balls-faced { font-size: 0.79rem; font-weight: 400; }
+:root[data-theme="light"] .tv-edit-btn { padding: 7px; opacity: 1; }
+.tv-player-identity { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.tv-player-role { display: inline-flex; align-items: center; gap: 5px; font-size: 0.68rem; font-weight: 700; color: var(--text-secondary); }
+.tv-player-role.role-striker { color: var(--primary); }
+.tv-player-role.role-bowler { color: #633caf; }
+.tv-player-figures { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; flex-shrink: 0; }
+.tv-figures-label { font-size: 0.6rem; color: var(--text-muted); }
+.score-team-roles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 10px 4px 0; }
+.score-team-roles > div { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.score-team-roles span { color: var(--text-secondary); font-size: 0.68rem; }
+.score-team-roles strong { font-size: 0.82rem; color: var(--text-primary); overflow-wrap: anywhere; }
+:root[data-theme="light"] .live-screen-chase-banner { background: var(--soft-surface); color: var(--text-primary); border: 1px solid var(--card-border); box-shadow: none; margin: 0 0 10px; padding: 10px 12px; border-radius: 12px; }
+:root[data-theme="light"] :is(.chase-badge-tag, .chase-badge-tag.first-inn) { color: var(--primary); background: white; border-color: var(--card-border); }
+:root[data-theme="light"] :is(.chase-stat-headline, .chase-banner-meta, .chase-banner-meta strong) { color: var(--text-secondary); text-shadow: none; }
+:root[data-theme="light"] .chase-stat-headline { font-size: 0.78rem; }
+:root[data-theme="light"] .chase-glow-val { color: var(--primary); text-shadow: none; }
+:root[data-theme="light"] .over-balls-container { background: white; border: 1px solid var(--card-border); border-radius: 12px; box-shadow: none; padding: 10px 12px; margin-top: 0 !important; }
+:root[data-theme="light"] .over-balls-label { font-size: 0.74rem; text-transform: none; letter-spacing: 0; }
+:root[data-theme="light"] .ball-bubble { background: #edf0f6 !important; border: 0 !important; box-shadow: none; }
+:root[data-theme="light"] :is(.ball-bubble.run-4, .ball-bubble.run-6) { color: white !important; background: var(--primary) !important; box-shadow: none; }
+:root[data-theme="light"] .ball-bubble.wicket { color: white !important; background: var(--error) !important; }
+:root[data-theme="light"] .ball-bubble.extra { color: #805600 !important; background: #fff0cc !important; }
+:root[data-theme="light"] .keypad-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 8px; }
+:root[data-theme="light"] .keypad-btn { min-height: 50px; padding: 7px; border-radius: 12px; box-shadow: none; font-size: 1.65rem; }
+:root[data-theme="light"] :is(.keypad-btn.runs, .keypad-btn.boundary) { grid-column: span 4; background: var(--primary); color: white; border: 1px solid var(--primary); }
+:root[data-theme="light"] :is(.keypad-btn.runs, .keypad-btn.boundary):hover { background: #1948bd; }
+:root[data-theme="light"] .keypad-btn .label { font-size: 0.58rem; font-weight: 500; color: inherit; opacity: 0.85; }
+:root[data-theme="light"] .keypad-btn.extras { grid-column: span 3; background: white; color: var(--text-secondary); border: 1px solid var(--card-border); font-size: 1rem; }
+:root[data-theme="light"] .keypad-btn.out { grid-column: 1 / -1; background: var(--error); color: white; border-color: var(--error); font-size: 1rem; flex-direction: row; gap: 8px; min-height: 44px; }
+
+/* A quiet, full-width five-tab navigation bar. */
+:root[data-theme="light"] .bottom-navbar { min-height: 66px; height: calc(66px + env(safe-area-inset-bottom, 0px)); border: 0; border-top: 1px solid var(--divider); box-shadow: none; background: white; padding: 0 4px env(safe-area-inset-bottom, 0px); }
+:root[data-theme="light"] .nav-tab-btn { position: relative; color: var(--text-secondary); gap: 5px; }
+:root[data-theme="light"] .nav-tab-btn.active { color: var(--primary); }
+:root[data-theme="light"] .nav-tab-btn.active::after { content: ''; position: absolute; bottom: 6px; height: 3px; width: 32px; border-radius: 2px; background: var(--primary); }
+:root[data-theme="light"] .nav-tab-btn.active .nav-icon-wrapper { transform: none; filter: none; }
+:root[data-theme="light"] .nav-label { font-size: 0.58rem; letter-spacing: -0.025em; }
+:root[data-theme="light"] .nav-badge { background: var(--primary); color: white; box-shadow: none; }
+
+/* Carry the palette into tournament, directory and archive surfaces. */
+:root[data-theme="light"] :is(.tournament-header-banner, .squad-card, .fixture-match-card, .lineup-team-card, .rule-card, .series-scoreboard-card) { background: white !important; border-color: var(--card-border) !important; box-shadow: var(--shadow-sm) !important; color: var(--text-primary); }
+:root[data-theme="light"] :is(.tournament-main-title, .setup-brand-title) { background: none; color: var(--text-primary); -webkit-text-fill-color: currentColor; filter: none; text-shadow: none; }
+:root[data-theme="light"] :is(.tournament-section-tabs, .tabs-header) { background: #edf1f9 !important; border: 1px solid var(--divider) !important; box-shadow: none !important; border-radius: 12px; }
+:root[data-theme="light"] :is(.tournament-section-tabs button.active, .tab-btn.active) { background: var(--primary) !important; color: white !important; box-shadow: none !important; border-radius: 8px; }
+:root[data-theme="light"] :is(.tab-btn, .tournament-sub-header) { color: var(--text-secondary); text-shadow: none; }
+:root[data-theme="light"] .series-pill-badge { color: var(--primary); background: var(--soft-surface); border-color: var(--card-border); }
+:root[data-theme="light"] :is(.squad-chip.active-striker, .squad-chip.active-nonstriker) { color: var(--primary) !important; background: var(--soft-surface) !important; border-color: var(--primary) !important; box-shadow: none; }
+:root[data-theme="light"] :is(.squad-chip.active-striker, .squad-chip.active-nonstriker) .chip-name { color: var(--primary) !important; }
+:root[data-theme="light"] :is(.chip-avatar, .squad-chip.active-nonstriker .chip-avatar) { color: var(--primary); background: var(--soft-surface); }
+:root[data-theme="light"] .modal { border-radius: 18px; }
+:root[data-theme="light"] :is(.badge-active, .badge-secondary) { color: var(--primary); background: var(--soft-surface); border-color: var(--card-border); }
+:root[data-theme="light"] .tournament-leader-card b { color: var(--primary); }
+:root[data-theme="light"] .tournament-leader-card.wickets b { color: var(--accent); }
+:root[data-theme="light"] .innings-target-card { background: var(--soft-surface); border-color: var(--card-border); box-shadow: none; }
+:root[data-theme="light"] .innings-target-label { color: var(--primary); }
+:root[data-theme="light"] ::-webkit-scrollbar-thumb { background: #c5d0e8; border-radius: 6px; box-shadow: none; }
+:root[data-theme="light"] .score-live-badge.is-complete { background: var(--primary); }
+.game-screen > * { flex-shrink: 0; }
+@media (max-width: 480px) {
+  :root[data-theme="light"] .app-container { border: 0; }
+  :root[data-theme="light"] .app-content-area { padding: 16px 14px; }
+}
+@media (max-width: 360px) {
+  :root[data-theme="light"] .app-content-area { padding: 14px 10px; }
+  .score-hero { padding: 16px 14px; gap: 8px; }
+  .score-details { font-size: 0.72rem; padding-left: 10px; }
+  .match-heading h1 { font-size: 1.15rem; }
+  :root[data-theme="light"] .nav-label { font-size: 0.53rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

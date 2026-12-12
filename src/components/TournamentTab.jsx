@@ -11,7 +11,7 @@ import {
   subscribeToMatches,
   subscribeToTournament,
 } from '../utils/realtimeDb';
-import { buildPlayerStats, getEmptyPlayerStats } from '../utils/playerStats';
+import { buildTournamentStats } from '../utils/tournamentStats';
 import { determineMatchOutcome, isTeam1Winner, isTeam2Winner } from '../utils/matchOutcome';
 
 const INITIAL_TOURNAMENT_DATA = {
@@ -132,72 +132,6 @@ const INITIAL_TOURNAMENT_DATA = {
   ]
 };
 
-const getOffsetDate = (baseIsoStr, days) => {
-  const parts = (baseIsoStr || '').split('-');
-  const base = parts.length === 3
-    ? new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10), 12, 0, 0)
-    : new Date();
-  base.setDate(base.getDate() + days);
-  const y = base.getFullYear();
-  const m = String(base.getMonth() + 1).padStart(2, '0');
-  const d = String(base.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-};
-
-const generateDefaultMatchDates = (startDateStr, count) => {
-  const dates = [];
-  const validCount = Math.max(1, Math.min(20, count || 1));
-  for (let i = 0; i < validCount; i++) {
-    dates.push(getOffsetDate(startDateStr, i * 2));
-  }
-  return dates;
-};
-
-const formatDateToDayString = (isoDateStr) => {
-  if (!isoDateStr) return 'To be scheduled';
-  try {
-    const parts = isoDateStr.split('-');
-    if (parts.length === 3) {
-      const year = parseInt(parts[0], 10);
-      const month = parseInt(parts[1], 10) - 1;
-      const day = parseInt(parts[2], 10);
-      const d = new Date(year, month, day, 12, 0, 0);
-      if (!isNaN(d.getTime())) {
-        const dayName = d.toLocaleDateString('en-GB', { weekday: 'long' });
-        const dateMonthYear = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-        return `${dateMonthYear} (${dayName})`;
-      }
-    }
-    const d = new Date(isoDateStr);
-    if (!isNaN(d.getTime())) {
-      const dayName = d.toLocaleDateString('en-GB', { weekday: 'long' });
-      const dateMonthYear = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-      return `${dateMonthYear} (${dayName})`;
-    }
-  } catch {
-    // fallback
-  }
-  return isoDateStr;
-};
-
-const getIsoDateFromMatch = (match) => {
-  if (match?.date && /^\d{4}-\d{2}-\d{2}$/.test(match.date)) {
-    return match.date;
-  }
-  if (match?.dateDay) {
-    const cleaned = match.dateDay.replace(/\bSept\b/i, 'Sep').replace(/\s*\([^)]*\)/, '').trim();
-    const parsed = Date.parse(cleaned);
-    if (!isNaN(parsed)) {
-      const d = new Date(parsed);
-      const y = d.getFullYear();
-      const m = String(d.getMonth() + 1).padStart(2, '0');
-      const day = String(d.getDate()).padStart(2, '0');
-      return `${y}-${m}-${day}`;
-    }
-  }
-  return new Date().toISOString().split('T')[0];
-};
-
 const normalizeTournamentStore = (saved) => {
   if (Array.isArray(saved?.tournaments) && saved.tournaments.length > 0) {
     return saved;
@@ -222,22 +156,18 @@ export default function TournamentTab({ onStartTournamentMatch }) {
     normalizeTournamentStore(getTournamentData(INITIAL_TOURNAMENT_DATA))
   );
 
-  const todayIso = new Date().toISOString().split('T')[0];
   const [syncMessage, setSyncMessage] = useState('');
   const [activeSection, setActiveSection] = useState('overview');
+  const [statsView, setStatsView] = useState('batting');
   const [appMatches, setAppMatches] = useState([]);
   const [editingScoreId, setEditingScoreId] = useState(null);
   const [customNote, setCustomNote] = useState('');
-  const [editingDateMatchId, setEditingDateMatchId] = useState(null);
-  const [tempMatchDate, setTempMatchDate] = useState('');
   const [showCreateTournament, setShowCreateTournament] = useState(false);
   const [newTournament, setNewTournament] = useState({
     name: '',
     format: 'limited',
     overs: 10,
     matchCount: 3,
-    startDate: todayIso,
-    matchDates: generateDefaultMatchDates(todayIso, 3),
     team1Name: '',
     team1Squad: [],
     team2Name: '',
@@ -248,68 +178,8 @@ export default function TournamentTab({ onStartTournamentMatch }) {
 
   const allDbPlayers = getAllPlayers();
 
-  const handleStartDateChange = (newStartDate) => {
-    setNewTournament(prev => {
-      const count = Math.max(1, Number(prev.matchCount) || 1);
-      const newDates = generateDefaultMatchDates(newStartDate, count);
-      return {
-        ...prev,
-        startDate: newStartDate,
-        matchDates: newDates,
-      };
-    });
-  };
-
   const handleMatchCountChange = (newCount) => {
-    const num = Math.max(1, Math.min(20, Number(newCount) || 1));
-    setNewTournament(prev => {
-      const existing = prev.matchDates || [];
-      const updated = [];
-      for (let i = 0; i < num; i++) {
-        if (existing[i]) {
-          updated.push(existing[i]);
-        } else {
-          const lastDate = updated[i - 1] || prev.startDate || todayIso;
-          updated.push(getOffsetDate(lastDate, 2));
-        }
-      }
-      return {
-        ...prev,
-        matchCount: num,
-        matchDates: updated,
-      };
-    });
-  };
-
-  const handleSingleMatchDateChange = (matchIdx, newDate) => {
-    setNewTournament(prev => {
-      const copy = [...(prev.matchDates || [])];
-      copy[matchIdx] = newDate;
-      return {
-        ...prev,
-        matchDates: copy,
-        startDate: matchIdx === 0 ? newDate : prev.startDate,
-      };
-    });
-  };
-
-  const handleSaveMatchDate = (matchId) => {
-    if (!tempMatchDate) return;
-    const formatted = formatDateToDayString(tempMatchDate);
-    updateData(prev => ({
-      ...prev,
-      matches: prev.matches.map(m => {
-        if (m.id === matchId) {
-          return {
-            ...m,
-            date: tempMatchDate,
-            dateDay: formatted,
-          };
-        }
-        return m;
-      })
-    }));
-    setEditingDateMatchId(null);
+    setNewTournament(prev => ({ ...prev, matchCount: Math.max(1, Math.min(20, Number(newCount) || 1)) }));
   };
 
   const handleAddExistingPlayer = (teamKey, playerName) => {
@@ -407,7 +277,7 @@ export default function TournamentTab({ onStartTournamentMatch }) {
       return;
     }
     if (team1Squad.length < 2 || team2Squad.length < 2) {
-      window.alert('Please add at least two players to each team squad. Tap 👑 next to a player to set as Captain.');
+      window.alert('Please add at least two players to each team squad. Use Set captain next to a player to choose the captain.');
       return;
     }
 
@@ -422,7 +292,7 @@ export default function TournamentTab({ onStartTournamentMatch }) {
       docInfo: 'Playing squads, fixtures and live series standings',
       format: newTournament.format,
       overs: isTest ? null : Math.max(1, Number(newTournament.overs) || 1),
-      startDate: newTournament.startDate,
+      createdAt: new Date().toISOString(),
       teams: {
         team1: {
           name: newTournament.team1Name.trim(),
@@ -436,18 +306,11 @@ export default function TournamentTab({ onStartTournamentMatch }) {
         },
       },
       matches: Array.from({ length: matchCount }, (_, index) => {
-        const rawDate = newTournament.matchDates?.[index] || getOffsetDate(newTournament.startDate, index * 2);
-        const formattedDate = formatDateToDayString(rawDate);
-
         return {
           id: `${id}_match_${index + 1}`,
           name: `Match ${index + 1}`,
           fixture: `${newTournament.team1Name.trim()} vs ${newTournament.team2Name.trim()}`,
-          date: rawDate,
-          dateDay: formattedDate,
           format: isTest ? 'Test Match' : `${newTournament.overs} overs/side`,
-          tossTime: '3:40 PM',
-          startTime: '3:50 PM onwards',
           winner: null,
           resultSummary: '',
         };
@@ -465,8 +328,6 @@ export default function TournamentTab({ onStartTournamentMatch }) {
     setShowCreateTournament(false);
     setNewTournament({
       name: '', format: 'limited', overs: 10, matchCount: 3,
-      startDate: todayIso,
-      matchDates: generateDefaultMatchDates(todayIso, 3),
       team1Name: '', team1Squad: [], team2Name: '', team2Squad: [],
     });
     setNewPlayerInput1('');
@@ -476,7 +337,7 @@ export default function TournamentTab({ onStartTournamentMatch }) {
   const handleSelectTournament = (tournamentId) => {
     saveTournamentData({ ...store, activeTournamentId: tournamentId });
     setEditingScoreId(null);
-    setActiveSection('overview');
+    setStatsView('batting');
   };
 
   const team1Name = data.teams?.team1?.name || 'Team 1';
@@ -512,18 +373,13 @@ export default function TournamentTab({ onStartTournamentMatch }) {
   const tiedCount = resolvedMatches.filter(m => m.winner === 'tied').length;
   const playedCount = resolvedMatches.filter(m => m.winner !== null && m.winner !== undefined).length;
 
-  const tournamentStats = buildPlayerStats(
-    appMatches.filter((match) => match.matchSettings?.tournamentId === data.id)
-  );
-  const tournamentPlayers = [
-    ...data.teams.team1.squad,
-    ...data.teams.team2.squad,
-  ].map((player) => ({
-    name: player.name,
-    stats: tournamentStats[player.name.toLowerCase()]?.tournament || getEmptyPlayerStats().tournament,
-  }));
-  const topRunScorer = [...tournamentPlayers].sort((a, b) => b.stats.runs - a.stats.runs)[0];
-  const topWicketTaker = [...tournamentPlayers].sort((a, b) => b.stats.wickets - a.stats.wickets)[0];
+  const tournamentStats = buildTournamentStats(appMatches, data);
+  const tournamentPlayers = tournamentStats.players;
+  const topRunScorer = [...tournamentPlayers].filter(player => player.runs > 0).sort((a, b) => b.runs - a.runs)[0];
+  const topWicketTaker = [...tournamentPlayers].filter(player => player.wickets > 0).sort((a, b) => b.wickets - a.wickets)[0];
+  const rankedPlayers = [...tournamentPlayers].sort((a, b) => statsView === 'batting'
+    ? b.runs - a.runs || b.highestScore - a.highestScore || a.name.localeCompare(b.name)
+    : b.wickets - a.wickets || (a.bowlingBalls ? a.conceded * 6 / a.bowlingBalls : Infinity) - (b.bowlingBalls ? b.conceded * 6 / b.bowlingBalls : Infinity) || a.name.localeCompare(b.name));
 
   const winsNeeded = Math.floor(resolvedMatches.length / 2) + 1;
   let seriesStatus = `Series not started yet (${resolvedMatches.length}-Match Championship)`;
@@ -816,6 +672,9 @@ export default function TournamentTab({ onStartTournamentMatch }) {
           const isTied = m.winner === 'tied';
           const winnerClass = isAssasinsWinner ? 'assasins' : isBattleWinner ? 'battle' : 'tied';
           const isEditingThis = editingScoreId === m.id;
+          const scoredMatch = appMatches.find(match => match.matchSettings?.tournamentId === data.id
+            && String(match.matchSettings?.tournamentMatchId) === String(m.id));
+          const isCompleted = scoredMatch?.status === 'Completed' || scoredMatch?.screen === 'SUMMARY';
 
           return (
             <div key={m.id} className={`card fixture-match-card ${m.winner ? 'has-winner' : ''}`}>
@@ -840,77 +699,18 @@ export default function TournamentTab({ onStartTournamentMatch }) {
                 {m.fixture}
               </div>
 
-              {editingDateMatchId === m.id ? (
-                <div className="card" style={{ padding: '10px 12px', marginBottom: '10px', background: 'var(--soft-surface)', border: '1px solid var(--primary)', borderRadius: '8px' }}>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--primary)', display: 'flex', alignItems: 'center', gap: '5px' }}>
-                        <Calendar size={14} /> Change Date for {m.name}
-                      </span>
-                      <span style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
-                        {formatDateToDayString(tempMatchDate)}
-                      </span>
-                    </div>
-                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
-                      <input
-                        type="date"
-                        className="form-input"
-                        style={{ flex: 1, minWidth: '150px', padding: '6px 10px', fontSize: '0.84rem' }}
-                        value={tempMatchDate}
-                        onChange={(e) => setTempMatchDate(e.target.value)}
-                        autoFocus
-                      />
-                      <div style={{ display: 'flex', gap: '6px' }}>
-                        <button 
-                          type="button" 
-                          className="btn btn-sm btn-primary"
-                          style={{ padding: '6px 14px', fontSize: '0.78rem', width: 'auto' }}
-                          onClick={() => handleSaveMatchDate(m.id)}
-                        >
-                          Save
-                        </button>
-                        <button 
-                          type="button" 
-                          className="btn btn-sm btn-secondary"
-                          style={{ padding: '6px 10px', fontSize: '0.78rem', width: 'auto' }}
-                          onClick={() => setEditingDateMatchId(null)}
-                        >
-                          Cancel
-                        </button>
-                      </div>
-                    </div>
-                  </div>
+              <div className="fixture-info-grid">
+                <div className="info-chip">
+                  <Calendar size={13} color="var(--primary)" />
+                  <span><strong>{m.startedAt ? 'Played:' : m.dateDay ? 'Scheduled:' : 'Date:'}</strong> {m.dateDay || 'Recorded automatically when play starts'}</span>
                 </div>
-              ) : (
-                <div className="fixture-info-grid">
-                  <div className="info-chip" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flex: 1, minWidth: '180px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-                      <Calendar size={13} color="var(--primary)" />
-                      <span><strong>Date & Day:</strong> {m.dateDay}</span>
-                    </div>
-                    <button 
-                      type="button"
-                      className="btn-text-edit" 
-                      style={{ fontSize: '0.7rem', marginLeft: '8px' }}
-                      onClick={() => {
-                        setEditingDateMatchId(m.id);
-                        setTempMatchDate(getIsoDateFromMatch(m));
-                      }}
-                      title="Change date of this match"
-                    >
-                      Change Date
-                    </button>
-                  </div>
+                {m.startTime && (
                   <div className="info-chip">
                     <Clock size={13} color="var(--primary)" />
-                    <span><strong>Toss:</strong> {m.tossTime}</span>
+                    <span><strong>Start:</strong> {m.startTime}{m.timeZone ? ` ? ${m.timeZone}` : ''}</span>
                   </div>
-                  <div className="info-chip">
-                    <Play size={13} color="#10b981" />
-                    <span><strong>Start:</strong> {m.startTime}</span>
-                  </div>
-                </div>
-              )}
+                )}
+              </div>
 
               {/* Match Result / Score Note */}
               {m.resultSummary && !isEditingThis && (
@@ -1002,7 +802,7 @@ export default function TournamentTab({ onStartTournamentMatch }) {
                       format: data.format
                     })}
                   >
-                    <Play size={14} /> Score {m.name} in App ({data.format === 'test' ? 'Test' : `${data.overs} Overs`})
+                    <Play size={14} /> {isCompleted ? 'View' : scoredMatch ? 'Resume' : 'Start'} {m.name} ({data.format === 'test' ? 'Test' : `${data.overs} Overs`})
                   </button>
                 )}
               </div>
@@ -1017,9 +817,9 @@ export default function TournamentTab({ onStartTournamentMatch }) {
           <AlertTriangle size={22} color="var(--primary)" />
         </div>
         <div className="notice-content">
-          <div className="notice-title">TOURNAMENT SCHEDULING</div>
+          <div className="notice-title">MATCH DATES</div>
           <p className="notice-desc">
-            Confirm the date, reporting time, toss time, and start time with both teams before each fixture.
+            Start a fixture whenever you are ready. Its date and start time are saved automatically when you finish lineup setup and begin scoring. Resuming a match keeps its original date.
           </p>
         </div>
       </div>
@@ -1056,53 +856,59 @@ export default function TournamentTab({ onStartTournamentMatch }) {
       )}
 
       {activeSection === 'stats' && (
-        <div className="tournament-stats-section">
+        <section className="tournament-stats-section" aria-label={`${data.seriesTitle} statistics`}>
           <div className="section-title-wrap">
-            <h2 className="section-title">
-              <BarChart3 size={18} color="var(--primary)" /> TOURNAMENT LEADERS
-            </h2>
+            <h2 className="section-title"><BarChart3 size={18} color="var(--primary)" /> Tournament stats</h2>
           </div>
-
+          <p className="stats-scope">{data.seriesTitle} · Completed scorecards only. Switch tournaments above to see their stats.</p>
+          <div className="tournament-totals">
+            <div><strong>{tournamentStats.completedMatches}</strong><span>Scored matches</span></div>
+            <div><strong>{tournamentStats.totalRuns}</strong><span>Total runs</span></div>
+            <div><strong>{tournamentStats.totalWickets}</strong><span>Total wickets</span></div>
+          </div>
           <div className="tournament-leader-grid">
             <div className="card tournament-leader-card runs">
-              <span>TOP RUN SCORER</span>
-              <strong>{topRunScorer?.name || 'No scores yet'}</strong>
-              <b>{topRunScorer?.stats.runs || 0} runs</b>
+              <span>TOP RUN SCORER</span><strong>{topRunScorer?.name || 'No runs yet'}</strong><b>{topRunScorer?.runs || 0} runs</b>
             </div>
             <div className="card tournament-leader-card wickets">
-              <span>TOP WICKET TAKER</span>
-              <strong>{topWicketTaker?.name || 'No scores yet'}</strong>
-              <b>{topWicketTaker?.stats.wickets || 0} wickets</b>
+              <span>TOP WICKET TAKER</span><strong>{topWicketTaker?.name || 'No wickets yet'}</strong><b>{topWicketTaker?.wickets || 0} wickets</b>
             </div>
           </div>
-
-          <div className="card tournament-stats-table-wrap">
+          <div className="stats-view-toggle" role="group" aria-label="Statistics view">
+            <button type="button" aria-pressed={statsView === 'batting'} onClick={() => setStatsView('batting')}>Batting</button>
+            <button type="button" aria-pressed={statsView === 'bowling'} onClick={() => setStatsView('bowling')}>Bowling</button>
+          </div>
+          <div className="card tournament-stats-table-wrap" role="region" aria-label={`${statsView} statistics, scroll horizontally for all columns`} tabIndex={0}>
             <table className="tournament-stats-table">
+              <caption>{data.seriesTitle} — {statsView === 'batting' ? 'Batting' : 'Bowling'} leaderboard</caption>
               <thead>
-                <tr><th>Player</th><th>M</th><th>Runs</th><th>Wkts</th><th>HS</th></tr>
+                <tr>
+                  <th scope="col">Player</th><th scope="col"><abbr title="Matches played">M</abbr></th>
+                  {statsView === 'batting' ? <>
+                    <th scope="col">Runs</th><th scope="col">Balls</th><th scope="col"><abbr title="Highest innings score">HS</abbr></th>
+                    <th scope="col">4s</th><th scope="col">6s</th><th scope="col"><abbr title="Strike rate: runs per 100 balls">SR</abbr></th>
+                  </> : <>
+                    <th scope="col">Wkts</th><th scope="col">Overs</th><th scope="col">Runs</th><th scope="col"><abbr title="Economy: runs conceded per over">Econ</abbr></th>
+                  </>}
+                </tr>
               </thead>
               <tbody>
-                {[...tournamentPlayers]
-                  .sort((a, b) => b.stats.runs - a.stats.runs || b.stats.wickets - a.stats.wickets)
-                  .map((player) => (
-                    <tr key={player.name.toLowerCase()}>
-                      <td>{player.name}</td>
-                      <td>{player.stats.matches}</td>
-                      <td>{player.stats.runs}</td>
-                      <td>{player.stats.wickets}</td>
-                      <td>{player.stats.highestScore}</td>
-                    </tr>
-                  ))}
+                {rankedPlayers.map(player => (
+                  <tr key={player.name.trim().toLowerCase()}>
+                    <th scope="row">{player.name}</th><td>{player.matches}</td>
+                    {statsView === 'batting' ? <>
+                      <td>{player.runs}</td><td>{player.balls}</td><td>{player.highestScore}</td><td>{player.fours}</td><td>{player.sixes}</td><td>{player.strikeRate}</td>
+                    </> : <>
+                      <td>{player.wickets}</td><td>{player.overs}</td><td>{player.conceded}</td><td>{player.economy}</td>
+                    </>}
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>
-
-          {tournamentPlayers.every((player) => player.stats.matches === 0) && (
-            <p className="tournament-stats-empty">
-              Complete a match launched from this tournament to populate the leaderboard.
-            </p>
-          )}
-        </div>
+          <p className="stats-scope">Swipe the table to see all columns. Manual winner selections update standings; player stats come from completed scorecards.</p>
+          {tournamentStats.completedMatches === 0 && <p className="tournament-stats-empty">Complete a match launched from this tournament to populate its stats.</p>}
+        </section>
       )}
 
       {/* Footer Branding */}
@@ -1113,21 +919,12 @@ export default function TournamentTab({ onStartTournamentMatch }) {
         </span>
       </div>
 
-      <button
-        className="tournament-fab"
-        onClick={() => setShowCreateTournament(true)}
-        aria-label="Create new tournament"
-        title="Create new tournament"
-      >
-        <Plus size={24} />
-      </button>
-
       {showCreateTournament && (
         <div className="overlay" style={{ zIndex: 1200 }}>
           <div className="modal tournament-create-modal">
             <div className="tournament-modal-header">
               <h3 className="modal-title">Create New Tournament</h3>
-              <button className="edit-name-btn" onClick={() => setShowCreateTournament(false)}>
+              <button className="edit-name-btn" aria-label="Close tournament creation" onClick={() => setShowCreateTournament(false)}>
                 <X size={20} />
               </button>
             </div>
@@ -1165,63 +962,7 @@ export default function TournamentTab({ onStartTournamentMatch }) {
                 </div>
               </div>
 
-              <div className="form-group">
-                <label className="form-label" style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-                  <Calendar size={13} color="var(--primary)" />
-                  Tournament Start Date (Series Opener)
-                </label>
-                <input 
-                  type="date" 
-                  className="form-input" 
-                  required 
-                  value={newTournament.startDate}
-                  onChange={(event) => handleStartDateChange(event.target.value)} 
-                />
-              </div>
-
-              {/* Match Dates customization */}
-              <div className="card" style={{ padding: '12px', marginBottom: '14px', background: 'var(--soft-surface)', border: '1px solid var(--divider)', borderRadius: '8px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', flexWrap: 'wrap', gap: '4px' }}>
-                  <label className="form-label" style={{ margin: 0, fontWeight: 700, display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <Calendar size={13} color="var(--primary)" />
-                    Choose Date for Each Match ({newTournament.matchDates.length} Matches)
-                  </label>
-                  <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
-                    Pick custom dates
-                  </span>
-                </div>
-
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '8px' }}>
-                  {newTournament.matchDates.map((mDate, idx) => (
-                    <div 
-                      key={idx} 
-                      style={{ 
-                        background: 'var(--card-bg)', 
-                        padding: '8px 10px', 
-                        borderRadius: '8px', 
-                        border: '1px solid var(--divider)' 
-                      }}
-                    >
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
-                        <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--primary)' }}>
-                          Match {idx + 1}
-                        </span>
-                        <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>
-                          {formatDateToDayString(mDate).split('(')[1]?.replace(')', '') || ''}
-                        </span>
-                      </div>
-                      <input
-                        type="date"
-                        className="form-input"
-                        style={{ padding: '5px 8px', fontSize: '0.82rem' }}
-                        required
-                        value={mDate}
-                        onChange={(e) => handleSingleMatchDateChange(idx, e.target.value)}
-                      />
-                    </div>
-                  ))}
-                </div>
-              </div>
+              <p className="auto-date-note"><Calendar size={16} aria-hidden="true" /> No dates needed. Each match records its date and time automatically when play starts.</p>
 
               {['team1', 'team2'].map((teamKey, index) => {
                 const squad = newTournament[`${teamKey}Squad`] || [];
@@ -1276,7 +1017,7 @@ export default function TournamentTab({ onStartTournamentMatch }) {
                         </option>
                         {availablePlayers.map((p) => (
                           <option key={p.id || p.name} value={p.name}>
-                            🏏 {p.name}
+                            {p.name}
                           </option>
                         ))}
                       </select>
@@ -1326,7 +1067,7 @@ export default function TournamentTab({ onStartTournamentMatch }) {
                       padding: '8px' 
                     }}>
                       <div style={{ fontSize: '0.68rem', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '6px', textTransform: 'uppercase' }}>
-                        Squad List (Tap 👑 to set captain):
+                        Squad list (use Set captain to choose a captain):
                       </div>
                       {squad.length === 0 ? (
                         <p style={{ margin: 0, fontSize: '0.74rem', color: 'var(--text-muted)', textAlign: 'center', padding: '6px 0' }}>
@@ -1354,33 +1095,39 @@ export default function TournamentTab({ onStartTournamentMatch }) {
                                 type="button"
                                 onClick={() => handleSetCaptain(teamKey, pIdx)}
                                 title={player.isCaptain ? 'Team Captain' : 'Click to make Captain'}
+                                aria-label={player.isCaptain ? `${player.name} is captain` : `Set ${player.name} as captain`}
+                                aria-pressed={player.isCaptain}
                                 style={{
                                   background: 'none',
                                   border: 'none',
                                   cursor: 'pointer',
-                                  padding: 0,
-                                  fontSize: '0.85rem',
-                                  opacity: player.isCaptain ? 1 : 0.35,
+                                  padding: '6px',
+                                  minHeight: '36px',
+                                  fontSize: '0.7rem',
+                                  fontWeight: 700,
+                                  color: player.isCaptain ? 'var(--primary)' : 'var(--text-secondary)',
                                 }}
                               >
-                                👑
+                                {player.isCaptain ? 'Captain' : 'Set captain'}
                               </button>
                               <button
                                 type="button"
                                 onClick={() => handleRemovePlayer(teamKey, pIdx)}
                                 title="Remove player from squad"
+                                aria-label={`Remove ${player.name} from squad`}
                                 style={{
                                   background: 'none',
                                   border: 'none',
                                   color: 'var(--error)',
                                   cursor: 'pointer',
-                                  padding: 0,
+                                  padding: '6px',
+                                  minHeight: '36px',
                                   fontWeight: 'bold',
                                   fontSize: '0.85rem',
                                   lineHeight: 1,
                                 }}
                               >
-                                ✕
+                                <X size={14} aria-hidden="true" />
                               </button>
                             </div>
                           ))}

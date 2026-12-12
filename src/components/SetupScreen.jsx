@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Users, ShieldAlert, Award, Tv, ArrowRight } from 'lucide-react';
+import { Users, ShieldAlert, Award, ArrowRight } from 'lucide-react';
 
 export default function SetupScreen({ onSetupComplete, onViewHistory }) {
   const [team1, setTeam1] = useState('IND');
@@ -26,21 +26,10 @@ export default function SetupScreen({ onSetupComplete, onViewHistory }) {
 
   return (
     <div className="setup-screen-container" style={{ display: 'flex', flexDirection: 'column', width: '100%', flex: 1 }}>
-      {/* Broadcast Header Badge */}
-      <div style={{ textAlign: 'center', margin: '16px 0 14px' }}>
-        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '5px 12px', background: 'var(--soft-surface)', border: '1px solid var(--divider)', borderRadius: '20px', marginBottom: '8px' }}>
-          <Tv size={14} color="var(--primary)" />
-          <span style={{ fontSize: '0.72rem', fontWeight: '800', color: 'var(--primary)', letterSpacing: '0.1em' }}>
-            LIVE TV BROADCAST STUDIO
-          </span>
-        </div>
-
-        <h1 className="setup-brand-title">
-          GULLY CRICKET
-        </h1>
-        <p style={{ color: 'var(--text-secondary)', fontSize: '0.82rem', marginTop: '2px', fontWeight: '500' }}>
-          Official Scoring & Broadcast Dashboard
-        </p>
+      <div className="setup-intro">
+        <span className="setup-eyebrow">EVERY BALL COUNTS</span>
+        <h1>Let’s play cricket.</h1>
+        <p>Pick your teams. Set the overs. You’re ready.</p>
       </div>
 
       <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', flex: 1, gap: '14px' }}>
@@ -51,8 +40,9 @@ export default function SetupScreen({ onSetupComplete, onViewHistory }) {
           </h3>
           
           <div className="form-group" style={{ marginBottom: '12px' }}>
-            <label className="form-label">Team A Name (Batting First)</label>
+            <label className="form-label" htmlFor="team-a">Team A Name</label>
             <input 
+              id="team-a"
               type="text" 
               className="form-input" 
               value={team1} 
@@ -64,8 +54,9 @@ export default function SetupScreen({ onSetupComplete, onViewHistory }) {
           </div>
 
           <div className="form-group" style={{ marginBottom: 0 }}>
-            <label className="form-label">Team B Name</label>
+            <label className="form-label" htmlFor="team-b">Team B Name</label>
             <input 
+              id="team-b"
               type="text" 
               className="form-input" 
               value={team2} 
@@ -84,27 +75,28 @@ export default function SetupScreen({ onSetupComplete, onViewHistory }) {
           </h3>
           
           <div className="format-grid" style={{ marginBottom: '12px' }}>
-            <div 
+            <button type="button" aria-pressed={format === 'limited'}
               className={`format-card ${format === 'limited' ? 'selected' : ''}`}
               onClick={() => setFormat('limited')}
             >
               <h4 style={{ color: format === 'limited' ? 'var(--primary)' : 'var(--text-primary)' }}>Limited Overs</h4>
               <p>Standard overs limit (e.g. 5, 10, 20 overs)</p>
-            </div>
+            </button>
             
-            <div 
+            <button type="button" aria-pressed={format === 'test'}
               className={`format-card ${format === 'test' ? 'selected' : ''}`}
               onClick={() => setFormat('test')}
             >
               <h4 style={{ color: format === 'test' ? 'var(--primary)' : 'var(--text-primary)' }}>Test Format</h4>
               <p>2 Innings per team, declare & Day Stumps</p>
-            </div>
+            </button>
           </div>
 
           {format === 'limited' ? (
             <div className="form-group" style={{ marginBottom: 0 }}>
-              <label className="form-label">Overs Count: <span style={{ color: 'var(--primary)', fontWeight: 'bold', fontSize: '1.05rem' }}>{overs}</span></label>
+              <label className="form-label" htmlFor="overs-count">Overs Count: <span style={{ color: 'var(--primary)', fontWeight: 'bold', fontSize: '1.05rem' }}>{overs}</span></label>
               <input 
+                id="overs-count"
                 type="range" 
                 min="1" 
                 max="50" 
@@ -121,9 +113,9 @@ export default function SetupScreen({ onSetupComplete, onViewHistory }) {
               </div>
             </div>
           ) : (
-            <div style={{ background: 'rgba(0, 229, 255, 0.05)', padding: '10px', borderRadius: '8px', border: '1px solid rgba(0, 229, 255, 0.2)' }}>
+            <div style={{ background: 'var(--soft-surface)', padding: '10px', borderRadius: '8px', border: '1px solid var(--card-border)' }}>
               <p style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', lineHeight: '1.4', display: 'flex', gap: '8px' }}>
-                <ShieldAlert size={18} color="#00e5ff" style={{ flexShrink: 0 }} />
+                <ShieldAlert size={18} color="var(--primary)" style={{ flexShrink: 0 }} />
                 <span>
                   <strong>Test Match Rules:</strong> Unlimited overs. Declare anytime and click <strong>Day 1 Stumps</strong> to pause play!
                 </span>
