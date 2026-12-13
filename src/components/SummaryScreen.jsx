@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Trophy, RefreshCw, Calendar, Share2 } from 'lucide-react';
 import BroadcastScorecard from './BroadcastScorecard';
 import ShareModal from './ShareModal';
+import BallByBallHistory from './BallByBallHistory';
 import { getPlayerByName, getPlayerInitials } from '../utils/playerDb';
 
 export default function SummaryScreen({
@@ -13,6 +14,7 @@ export default function SummaryScreen({
 }) {
   const [activeTab, setActiveTab] = useState(0);
   const [showShareModal, setShowShareModal] = useState(false);
+  const [reviewView, setReviewView] = useState('scorecard');
 
   // Calculate result text
   const getMatchResult = () => {
@@ -264,11 +266,11 @@ export default function SummaryScreen({
     );
   };
 
-  const activeInningsList = inningsList.filter((inn, idx) => inn.balls > 0 || inn.declared || inn.wickets > 0 || idx === 0);
+  const activeInningsList = inningsList.filter((inn, idx) => inn.runs > 0 || inn.balls > 0 || inn.declared || inn.wickets > 0 || inn.deliveries?.length || idx === 0);
   const currentDisplayedInnings = activeInningsList[activeTab] || inningsList[0];
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', paddingBottom: '70px' }}>
+    <div className="summary-screen-container" style={{ display: 'flex', flexDirection: 'column', minHeight: '100%', paddingBottom: '16px' }}>
       {/* Trophy Header Section */}
       <div style={{ textAlign: 'center', margin: '12px 0' }}>
         <div style={{ display: 'inline-flex', padding: '10px', background: 'var(--soft-surface)', borderRadius: '50%', marginBottom: '8px' }}>
@@ -294,7 +296,11 @@ export default function SummaryScreen({
       </div>
 
       {/* Scorecard Tabs */}
-      <div>
+      <div className="match-review-tabs" role="group" aria-label="Match review">
+        <button type="button" aria-pressed={reviewView === 'scorecard'} onClick={() => setReviewView('scorecard')}>Scorecard</button>
+        <button type="button" aria-pressed={reviewView === 'deliveries'} onClick={() => setReviewView('deliveries')}>Ball-by-ball</button>
+      </div>
+      {reviewView === 'deliveries' ? <BallByBallHistory inningsList={inningsList} initialInningsIndex={inningsList.indexOf(currentDisplayedInnings)} /> : <div>
         <div className="tabs-header" style={{ marginBottom: '12px' }}>
           {activeInningsList.map((inn, idx) => (
             <button
@@ -312,7 +318,7 @@ export default function SummaryScreen({
 
         {/* Display scorecard for active tab */}
         {currentDisplayedInnings && renderInningsDetails(currentDisplayedInnings, activeTab)}
-      </div>
+      </div>}
 
       {/* Action buttons */}
       <div style={{ marginTop: 'auto', paddingTop: '16px', display: 'flex', flexDirection: 'column', gap: '8px' }}>

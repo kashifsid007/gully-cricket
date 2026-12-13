@@ -18,6 +18,7 @@ import {
   upsertMatch,
 } from './utils/realtimeDb';
 import { determineMatchOutcome } from './utils/matchOutcome';
+import { captureInningsForUndo, createDeliveryRecord, restoreDeliveryHistory, restoreInningsForUndo } from './utils/deliveryHistory';
 
 // Deep cloning helper
 const cloneState = (stateObj) => JSON.parse(JSON.stringify(stateObj));
@@ -43,6 +44,7 @@ const ensureInningsShape = (inn, battingTeam = 'Team 1', bowlingTeam = 'Team 2')
   bowlers: inn?.bowlers && typeof inn.bowlers === 'object' ? { ...inn.bowlers } : {},
   fallOfWickets: Array.isArray(inn?.fallOfWickets) ? [...inn.fallOfWickets] : [],
   overHistory: Array.isArray(inn?.overHistory) ? [...inn.overHistory] : [],
+  deliveries: Array.isArray(inn?.deliveries) ? [...inn.deliveries] : [],
 });
 
 const createInnings = (battingTeam, bowlingTeam) => ensureInningsShape({
@@ -185,7 +187,7 @@ export default function App() {
       setMatchSettings(sharedMatch.matchSettings);
       setToss(sharedMatch.toss);
       setInningsList(
-        (sharedMatch.inningsList || []).map((inn, idx) =>
+        restoreDeliveryHistory(sharedMatch.inningsList || [], sharedMatch.history || []).map((inn, idx) =>
           ensureInningsShape(
             inn,
             idx % 2 === 0 ? sharedMatch.toss?.battingFirst : sharedMatch.toss?.bowlingFirst,
@@ -258,7 +260,7 @@ export default function App() {
     setHistory(prev => [
       ...prev,
       {
-        inningsList: cloneState(currentList),
+        ...captureInningsForUndo(currentList),
         currentInningsIndex: currentIndex,
         strikerName: striker,
         nonStrikerName: nonStriker,
@@ -559,6 +561,11 @@ export default function App() {
         break;
     }
 
+    const delivery = createDeliveryRecord(inningsList[currentInningsIndex], curInnings, action, {
+      strikerName, nonStrikerName, bowlerName,
+    });
+    if (delivery) curInnings.deliveries = [...(curInnings.deliveries || []), delivery];
+
     setStrikerName(nextStriker);
     setNonStrikerName(nextNonStriker);
     setBowlerName(nextBowler);
@@ -583,12 +590,13 @@ export default function App() {
     if (history.length === 0) return;
     const previousState = history[history.length - 1];
     
-    setInningsList(previousState.inningsList);
+    const priorHistory = history.slice(0, -1);
+    setInningsList(restoreInningsForUndo(previousState, inningsList, priorHistory));
     setCurrentInningsIndex(previousState.currentInningsIndex);
     setStrikerName(previousState.strikerName);
     setNonStrikerName(previousState.nonStrikerName);
     setBowlerName(previousState.bowlerName);
-    setHistory(prev => prev.slice(0, -1));
+    setHistory(priorHistory);
   };
 
   // Engine transition check
@@ -778,7 +786,7 @@ export default function App() {
 
     const isTest = match.matchSettings?.format === 'test';
     const totalInningsCount = isTest ? 4 : 2;
-    const rawList = Array.isArray(match.inningsList) ? match.inningsList : [];
+    const rawList = restoreDeliveryHistory(Array.isArray(match.inningsList) ? match.inningsList : [], match.history || []);
     
     // Normalize every innings in inningsList
     const sanitizedList = rawList.map((inn, idx) => {
@@ -841,7 +849,7 @@ export default function App() {
     setCurrentMatchId(match.id);
     setMatchSettings(match.matchSettings);
     setToss(match.toss);
-    setInningsList(match.inningsList);
+    setInningsList(restoreDeliveryHistory(match.inningsList || [], match.history || []).map(inn => ensureInningsShape(inn)));
     setCurrentInningsIndex(match.currentInningsIndex);
     setStrikerName(match.strikerName);
     setNonStrikerName(match.nonStrikerName);

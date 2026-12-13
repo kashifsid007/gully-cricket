@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { Undo, ArrowRight, Share2, Moon } from 'lucide-react';
+import { Undo, ArrowRight, Share2, Moon, ListOrdered } from 'lucide-react';
 import BroadcastScorecard from './BroadcastScorecard';
 import BroadcastPlayerBanner from './BroadcastPlayerBanner';
 import ShareModal from './ShareModal';
+import BallByBallDialog from './BallByBallDialog';
 import { autoRegisterPlayer } from '../utils/playerDb';
 import { getTeamSquad } from '../utils/squadDb';
 
@@ -62,6 +63,7 @@ export default function GameScreen({
 
   // Share Modal State
   const [showShareModal, setShowShareModal] = useState(false);
+  const [showDeliveryHistory, setShowDeliveryHistory] = useState(false);
 
   // Player Renaming Modal State
   const [showRenameModal, setShowRenameModal] = useState(false);
@@ -302,7 +304,10 @@ export default function GameScreen({
           {isTest ? `Innings ${currentInningsIndex + 1}` : 'Live Match'}
         </span>
 
-        <div style={{ display: 'flex', gap: '6px' }}>
+        <div className="game-header-actions" style={{ display: 'flex', gap: '6px' }}>
+          <button type="button" className="btn btn-secondary game-history-button" onClick={() => setShowDeliveryHistory(true)} aria-haspopup="dialog">
+            <ListOrdered size={15} aria-hidden="true" /> Ball-by-ball
+          </button>
           {isTest && (
             <button 
               className="btn btn-secondary" 
@@ -322,6 +327,8 @@ export default function GameScreen({
           </button>
         </div>
       </div>
+
+      {showDeliveryHistory && <BallByBallDialog inningsList={inningsList} currentInningsIndex={currentInningsIndex} onClose={() => setShowDeliveryHistory(false)} />}
 
       {/* Broadcast TV Style Scorecard Header */}
       <BroadcastScorecard
