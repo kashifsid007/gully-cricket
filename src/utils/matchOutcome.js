@@ -12,7 +12,7 @@ export const determineMatchOutcome = (inningsList = [], matchSettings = {}, toss
 
   if (isTest) {
     const playedInnings = inningsList.filter(
-      (inn) => (inn.balls || 0) > 0 || inn.declared || (inn.wickets || 0) > 0 || inn.allOutForce
+      (inn) => (inn.balls || 0) > 0 || (inn.runs || 0) > 0 || inn.declared || (inn.wickets || 0) > 0 || inn.allOutForce
     );
     if (playedInnings.length < 2) {
       return { winner: null, summary: 'Match Incomplete' };

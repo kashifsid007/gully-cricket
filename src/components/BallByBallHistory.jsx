@@ -2,7 +2,7 @@ import React, { useId, useState } from 'react';
 import { describeDelivery, getDeliveryCoverage } from '../utils/deliveryHistory';
 
 const PAGE_SIZE = 60;
-const badges = { wide: 'Wd', 'no-ball': 'Nb', bye: 'B', 'leg-bye': 'Lb', wicket: 'W' };
+const badges = { wide: 'Wd', 'no-ball': 'Nb', bye: 'B', 'leg-bye': 'Lb', wicket: 'W', adjustment: '±' };
 
 export default function BallByBallHistory({ inningsList = [], initialInningsIndex = 0 }) {
   const id = useId();
@@ -29,7 +29,7 @@ export default function BallByBallHistory({ inningsList = [], initialInningsInde
 
   return (
     <section className="delivery-history" aria-label="Ball-by-ball history">
-      <p className="delivery-history-help">Every recorded delivery, including extras and wickets. Wides and no-balls repeat the next ball number.</p>
+      <p className="delivery-history-help">Deliveries and team score adjustments. Wides and no-balls repeat the next ball number.</p>
       <div className="delivery-history-controls">
         <label htmlFor={`${id}-innings`}>Innings
           <select id={`${id}-innings`} className="form-select" value={selected?.index ?? 0} onChange={event => { setSelectedInnings(Number(event.target.value)); setSelectedOver('all'); setLimit(PAGE_SIZE); }}>
@@ -50,19 +50,19 @@ export default function BallByBallHistory({ inningsList = [], initialInningsInde
       {!coverage.complete && <p className="delivery-history-notice" role="status">Some earlier deliveries were not saved by the previous app version. This list contains only the deliveries that could be recorded or recovered.</p>}
       {coverage.recovered && <p className="delivery-history-help">Older deliveries were recovered from saved scoring history.</p>}
       {deliveries.length === 0 ? <p className="delivery-history-empty">{coverage.complete ? 'The first delivery will appear here when it is scored.' : 'No individual deliveries are available for this innings.'}</p> : <>
-        <div className="delivery-history-count">Showing {visible.length} of {filtered.length} recorded deliveries · {innings?.team} {innings?.runs}/{innings?.wickets}</div>
+        <div className="delivery-history-count">Showing {visible.length} of {filtered.length} entries · {innings?.team} {innings?.runs}/{innings?.wickets}</div>
         {[...groups.entries()].map(([over, balls]) => {
           const allOverBalls = deliveries.filter(delivery => delivery.over === over);
-          const runs = allOverBalls.reduce((sum, delivery) => sum + delivery.runs, 0);
+          const runs = allOverBalls.reduce((sum, delivery) => sum + (delivery.kind === 'adjustment' ? 0 : delivery.runs), 0);
           const wickets = allOverBalls.reduce((sum, delivery) => sum + delivery.wickets, 0);
           return (
             <section key={over} className="delivery-over" aria-label={`Over ${over}`}>
               <header><h3>Over {over}</h3><span>{runs} {coverage.complete ? '' : 'recorded '}{runs === 1 ? 'run' : 'runs'} · {wickets} {wickets === 1 ? 'wicket' : 'wickets'}</span></header>
               <ol>
                 {balls.map((delivery, index) => <li key={`${over}-${index}`} className={`delivery-row delivery-${delivery.kind}`}>
-                  <span className="delivery-ball-number" aria-label={`Ball ${delivery.ball}`}>{delivery.ball}</span>
+                  <span className="delivery-ball-number" aria-label={delivery.ball ? `Ball ${delivery.ball}` : undefined}>{delivery.ball || '—'}</span>
                   <span className={`delivery-outcome ${delivery.kind === 'runs' && (delivery.runs === 4 || delivery.runs === 6) ? 'is-boundary' : ''}`} aria-label={describeDelivery(delivery)}>{badges[delivery.kind] || delivery.runs}</span>
-                  <div className="delivery-commentary"><strong>{describeDelivery(delivery)}</strong><span>{delivery.bowler || 'Unknown bowler'} to {delivery.striker || 'unknown batter'}</span></div>
+                  <div className="delivery-commentary"><strong>{describeDelivery(delivery)}</strong><span>{delivery.kind === 'adjustment' ? 'Team total only' : `${delivery.bowler || 'Unknown bowler'} to ${delivery.striker || 'unknown batter'}`}</span></div>
                   <span className="delivery-score-after" aria-label={`Score after delivery ${delivery.scoreAfter.runs} for ${delivery.scoreAfter.wickets}`}><strong>{delivery.scoreAfter.runs}/{delivery.scoreAfter.wickets}</strong><small>Score</small></span>
                 </li>)}
               </ol>

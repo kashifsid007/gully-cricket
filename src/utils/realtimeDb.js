@@ -262,7 +262,7 @@ export const updateTournamentMatchResult = (tournamentId, tournamentMatchId, win
           return {
             ...m,
             winner,
-            resultSummary: resultSummary || m.resultSummary || (
+            resultSummary: winner === null ? '' : resultSummary || m.resultSummary || (
               winner === 'team1' ? `${tournament.teams?.team1?.name || 'Team 1'} won`
                 : winner === 'team2' ? `${tournament.teams?.team2?.name || 'Team 2'} won`
                   : 'Match Tied'

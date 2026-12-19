@@ -2,6 +2,27 @@ const value = (number) => Number(number) || 0;
 const score = (innings) => ({ runs: value(innings?.runs), wickets: value(innings?.wickets), balls: value(innings?.balls) });
 const sameScore = (left, right) => left.runs === right.runs && left.wickets === right.wickets && left.balls === right.balls;
 
+export const adjustInningsScore = (innings, runs) => {
+  const scoreBefore = score(innings);
+  const total = scoreBefore.runs + runs;
+  if (!Number.isSafeInteger(runs) || runs === 0 || !Number.isSafeInteger(total) || total < 0) return null;
+
+  return {
+    ...innings,
+    runs: total,
+    deliveries: [...(innings.deliveries || []), {
+      kind: 'adjustment',
+      over: Math.floor(scoreBefore.balls / 6) + 1,
+      legal: false,
+      runs,
+      wickets: 0,
+      scoreBefore,
+      scoreAfter: { ...scoreBefore, runs: total },
+      source: 'recorded',
+    }],
+  };
+};
+
 // Keep delivery facts separate from the current-over display and Undo snapshots.
 export const createDeliveryRecord = (before, after, action, players = {}, recordedAt = new Date().toISOString()) => {
   if (!['runs', 'extras', 'wicket'].includes(action.type)) return null;
@@ -108,6 +129,7 @@ export const restoreInningsForUndo = (snapshot, currentInningsList, priorHistory
 
 export const describeDelivery = (delivery) => {
   const count = delivery.runs;
+  if (delivery.kind === 'adjustment') return `Score adjustment · ${count > 0 ? '+' : ''}${count} ${Math.abs(count) === 1 ? 'run' : 'runs'}`;
   if (delivery.kind === 'wicket') return `${delivery.dismissedBatter || 'Batter'} out${delivery.wicketType ? ` (${delivery.wicketType})` : ''}`;
   const labels = { wide: 'Wide', 'no-ball': 'No ball', bye: 'Bye', 'leg-bye': 'Leg bye' };
   if (labels[delivery.kind]) return `${labels[delivery.kind]} · ${count} ${count === 1 ? 'extra' : 'extras'}`;

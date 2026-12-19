@@ -18,7 +18,8 @@ import {
   upsertMatch,
 } from './utils/realtimeDb';
 import { determineMatchOutcome } from './utils/matchOutcome';
-import { captureInningsForUndo, createDeliveryRecord, restoreDeliveryHistory, restoreInningsForUndo } from './utils/deliveryHistory';
+import { adjustInningsScore, captureInningsForUndo, createDeliveryRecord, restoreDeliveryHistory, restoreInningsForUndo } from './utils/deliveryHistory';
+import { FOLLOW_ON_MINIMUM_LEAD, getFollowOnOrder, hasFollowOn } from './utils/testInnings';
 
 // Deep cloning helper
 const cloneState = (stateObj) => JSON.parse(JSON.stringify(stateObj));
@@ -256,11 +257,12 @@ export default function App() {
   }, [currentMatchId, screen, inningsList, currentInningsIndex, strikerName, nonStrikerName, bowlerName, stumpsStatus, history, matchSettings, toss]);
 
   // Save currentState to history
-  const pushHistory = (currentList, currentIndex, striker, nonStriker, bowler) => {
+  const pushHistory = (currentList, currentIndex, striker, nonStriker, bowler, actionType = null) => {
     setHistory(prev => [
       ...prev,
       {
         ...captureInningsForUndo(currentList),
+        actionType,
         currentInningsIndex: currentIndex,
         strikerName: striker,
         nonStrikerName: nonStriker,
@@ -574,6 +576,16 @@ export default function App() {
     checkInningsAndMatchStatus(updatedInningsList, currentInningsIndex, nextStriker, nextNonStriker, nextBowler);
   };
 
+  const handleScoreAdjustment = (runs) => {
+    const adjusted = adjustInningsScore(inningsList[currentInningsIndex], runs);
+    if (!adjusted) return false;
+    pushHistory(inningsList, currentInningsIndex, strikerName, nonStrikerName, bowlerName, 'adjustment');
+    const updated = inningsList.map((innings, index) => index === currentInningsIndex ? adjusted : innings);
+    setInningsList(updated);
+    checkInningsAndMatchStatus(updated, currentInningsIndex, strikerName, nonStrikerName, bowlerName);
+    return true;
+  };
+
   // Declare Innings action
   const handleDeclare = () => {
     const updatedInningsList = cloneState(inningsList);
@@ -597,6 +609,12 @@ export default function App() {
     setNonStrikerName(previousState.nonStrikerName);
     setBowlerName(previousState.bowlerName);
     setHistory(priorHistory);
+    if (screen === 'SUMMARY' && previousState.actionType === 'adjustment') {
+      if (matchSettings?.tournamentId && matchSettings.tournamentMatchId != null) {
+        updateTournamentMatchResult(matchSettings.tournamentId, matchSettings.tournamentMatchId, null);
+      }
+      navigateTo('scorecard', 'GAME');
+    }
   };
 
   // Engine transition check
@@ -630,34 +648,13 @@ export default function App() {
           const teamAScore1 = updatedInningsList[0].runs;
           const teamBScore1 = updatedInningsList[1].runs;
           
-          if (teamAScore1 - teamBScore1 >= 100) {
-            const wantFollowOn = window.confirm(
-              `Follow-on option: ${team1Name} leads by ${teamAScore1 - teamBScore1} runs. Enforce follow-on on ${team2Name}?`
-            );
-            if (wantFollowOn) {
-              updatedInningsList[2] = ensureInningsShape(updatedInningsList[2], team2Name, team1Name);
-              updatedInningsList[2].team = team2Name;
-              updatedInningsList[2].bowlingTeam = team1Name;
-              
-              updatedInningsList[3] = ensureInningsShape(updatedInningsList[3], team1Name, team2Name);
-              updatedInningsList[3].team = team1Name;
-              updatedInningsList[3].bowlingTeam = team2Name;
-              
-              setCurrentInningsIndex(2);
-              setInningsList(updatedInningsList);
-              setStrikerName('');
-              setNonStrikerName('');
-              setBowlerName('');
-              navigateTo('scorecard', 'STRIKER_SETUP');
-              return;
-            }
-          }
-          
-          if (!updatedInningsList[2]) {
-            updatedInningsList[2] = createInnings(team1Name, team2Name);
-          } else {
-            updatedInningsList[2] = ensureInningsShape(updatedInningsList[2], team1Name, team2Name);
-          }
+          const lead = teamAScore1 - teamBScore1;
+          const enforce = lead >= FOLLOW_ON_MINIMUM_LEAD && window.confirm(
+            `${team1Name} leads by ${lead} runs. Enforce the follow-on so ${team2Name} bats again? Cancel keeps the normal batting order.`
+          );
+          const [thirdBatting, fourthBatting] = getFollowOnOrder(updatedInningsList, enforce);
+          updatedInningsList[2] = { ...ensureInningsShape(updatedInningsList[2]), team: thirdBatting, bowlingTeam: fourthBatting };
+          updatedInningsList[3] = { ...ensureInningsShape(updatedInningsList[3]), team: fourthBatting, bowlingTeam: thirdBatting };
           setCurrentInningsIndex(2);
           setInningsList(updatedInningsList);
           setStrikerName('');
@@ -668,7 +665,7 @@ export default function App() {
         }
 
         if (index === 2) {
-          const isFollowOn = updatedInningsList[2].team === team2Name;
+          const isFollowOn = hasFollowOn(updatedInningsList);
           const teamAScore1 = updatedInningsList[0].runs;
           const teamBScore1 = updatedInningsList[1].runs;
           const runs3 = updatedInningsList[2].runs;
@@ -954,6 +951,7 @@ export default function App() {
                 bowlerName={bowlerName}
                 onBallScored={handleBallScored}
                 onUndo={handleUndo}
+                onScoreAdjustment={handleScoreAdjustment}
                 onDeclare={handleDeclare}
                 onSwapBatsmen={handleSwapBatsmen}
                 onRenamePlayer={handleRenamePlayer}
@@ -971,6 +969,7 @@ export default function App() {
                 toss={toss}
                 onResetMatch={handleResetMatch}
                 onGoToHistory={() => navigateTo('history', 'SUMMARY')}
+                onUndoAdjustment={history.at(-1)?.actionType === 'adjustment' ? handleUndo : undefined}
               />
             )}
           </>

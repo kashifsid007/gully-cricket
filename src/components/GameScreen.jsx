@@ -6,6 +6,7 @@ import ShareModal from './ShareModal';
 import BallByBallDialog from './BallByBallDialog';
 import { autoRegisterPlayer } from '../utils/playerDb';
 import { getTeamSquad } from '../utils/squadDb';
+import { hasFollowOn } from '../utils/testInnings';
 
 export default function GameScreen({
   matchSettings,
@@ -16,6 +17,7 @@ export default function GameScreen({
   bowlerName,
   onBallScored,
   onUndo,
+  onScoreAdjustment,
   onDeclare,
   onSwapBatsmen,
   onRenamePlayer,
@@ -64,6 +66,8 @@ export default function GameScreen({
   // Share Modal State
   const [showShareModal, setShowShareModal] = useState(false);
   const [showDeliveryHistory, setShowDeliveryHistory] = useState(false);
+  const [penalty, setPenalty] = useState(null);
+  const [penaltyError, setPenaltyError] = useState('');
 
   // Player Renaming Modal State
   const [showRenameModal, setShowRenameModal] = useState(false);
@@ -346,6 +350,9 @@ export default function GameScreen({
       />
 
       {/* TV BROADCAST HORIZONTAL PLAYER BANNER WITH POP-OUT AVATARS (Matching Reference Image) */}
+      {isTest && currentInningsIndex >= 2 && hasFollowOn(inningsList) && (
+        <p className="follow-on-status">Follow-on enforced · {inningsList[2].team} batted again</p>
+      )}
       <BroadcastPlayerBanner
         battingTeam={currentInnings.team}
         bowlingTeam={currentInnings.bowlingTeam}
@@ -497,7 +504,11 @@ export default function GameScreen({
         {/* Action button row */}
         <div className="btn-group" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
           <button className="btn btn-secondary" onClick={onUndo} style={{ flex: '1 1 28%', padding: '8px' }}>
-            <Undo size={14} /> Undo Ball
+            <Undo size={14} /> Undo
+          </button>
+          <button type="button" className="btn btn-secondary" style={{ flex: '1 1 28%', padding: '8px' }}
+            onClick={() => { setPenalty({ direction: 1, amount: '' }); setPenaltyError(''); }}>
+            Penalty
           </button>
           
           {isTest && (
@@ -525,6 +536,36 @@ export default function GameScreen({
           </button>
         </div>
       </div>
+
+      {penalty && (
+        <div className="overlay">
+          <form className="modal" role="dialog" aria-modal="true" aria-labelledby="penalty-title" onSubmit={event => {
+            event.preventDefault();
+            if (onScoreAdjustment(Number(penalty.amount) * penalty.direction)) {
+              setPenalty(null);
+            } else {
+              setPenaltyError('Enter a positive whole number that keeps the team score at zero or above.');
+            }
+          }}>
+            <h2 id="penalty-title" className="modal-title">Adjust team score</h2>
+            <p>{currentInnings.team} · {totalRuns}/{totalWickets}</p>
+            <label className="form-label" htmlFor="penalty-direction">Adjustment</label>
+            <select id="penalty-direction" className="form-select" value={penalty.direction}
+              onChange={event => setPenalty({ ...penalty, direction: Number(event.target.value) })}>
+              <option value={1}>Add runs</option>
+              <option value={-1}>Subtract runs</option>
+            </select>
+            <label className="form-label" htmlFor="penalty-runs">Runs</label>
+            <input id="penalty-runs" className="form-input" type="number" min="1" step="1" required autoFocus
+              value={penalty.amount} onChange={event => setPenalty({ ...penalty, amount: event.target.value })} />
+            {penaltyError && <p role="alert">{penaltyError}</p>}
+            <div className="btn-group">
+              <button type="button" className="btn btn-secondary" onClick={() => setPenalty(null)}>Cancel</button>
+              <button type="submit" className="btn btn-primary">Apply</button>
+            </div>
+          </form>
+        </div>
+      )}
 
       {/* SHARE SCORECARD MODAL */}
       <ShareModal

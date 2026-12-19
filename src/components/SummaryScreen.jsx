@@ -3,6 +3,7 @@ import { Trophy, RefreshCw, Calendar, Share2 } from 'lucide-react';
 import BroadcastScorecard from './BroadcastScorecard';
 import ShareModal from './ShareModal';
 import BallByBallHistory from './BallByBallHistory';
+import { hasFollowOn } from '../utils/testInnings';
 import { getPlayerByName, getPlayerInitials } from '../utils/playerDb';
 
 export default function SummaryScreen({
@@ -11,6 +12,7 @@ export default function SummaryScreen({
   toss,
   onResetMatch,
   onGoToHistory,
+  onUndoAdjustment,
 }) {
   const [activeTab, setActiveTab] = useState(0);
   const [showShareModal, setShowShareModal] = useState(false);
@@ -21,7 +23,7 @@ export default function SummaryScreen({
     const isTest = matchSettings?.format === 'test';
     
     if (isTest) {
-      const playedInnings = inningsList.filter(inn => inn.balls > 0 || inn.declared || inn.wickets > 0 || inn.allOutForce);
+      const playedInnings = inningsList.filter(inn => inn.balls > 0 || inn.runs > 0 || inn.declared || inn.wickets > 0 || inn.allOutForce);
       const numInnings = playedInnings.length;
 
       if (numInnings < 2) {
@@ -270,28 +272,25 @@ export default function SummaryScreen({
   const currentDisplayedInnings = activeInningsList[activeTab] || inningsList[0];
 
   return (
-    <div className="summary-screen-container" style={{ display: 'flex', flexDirection: 'column', minHeight: '100%', paddingBottom: '16px' }}>
+    <div className="summary-screen-container">
       {/* Trophy Header Section */}
-      <div style={{ textAlign: 'center', margin: '12px 0' }}>
-        <div style={{ display: 'inline-flex', padding: '10px', background: 'var(--soft-surface)', borderRadius: '50%', marginBottom: '8px' }}>
-          <Trophy size={36} color="var(--primary)" />
-        </div>
+      <div className="summary-header">
         
         {/* Match Result Banner */}
         <div className="summary-result-banner">
-          <h2 className="summary-result-title">{getMatchResult()}</h2>
-          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '10px', marginTop: '6px' }}>
-            <span className="summary-result-subtitle" style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+          <div className="summary-title-row"><Trophy size={20} aria-hidden="true" /><h2 className="summary-result-title">{getMatchResult()}</h2></div>
+          <div className="summary-result-actions">
+            <span className="summary-result-subtitle">
               <Calendar size={12} /> {getFormatLabel()}
             </span>
             <button 
               className="btn btn-secondary" 
               onClick={() => setShowShareModal(true)}
-              style={{ padding: '4px 10px', fontSize: '0.75rem', gap: '4px', background: 'rgba(0, 229, 255, 0.15)', color: 'var(--secondary)' }}
             >
               <Share2 size={12} /> Share
             </button>
           </div>
+          {matchSettings?.format === 'test' && hasFollowOn(inningsList) && <p className="follow-on-status">Follow-on enforced</p>}
         </div>
       </div>
 
@@ -309,8 +308,8 @@ export default function SummaryScreen({
               onClick={() => setActiveTab(idx)}
             >
               Inn {idx + 1}
-              <span style={{ display: 'block', fontSize: '0.65rem', opacity: 0.8 }}>
-                {inn.team.substring(0, 8)}
+              <span className="summary-innings-team" title={inn.team}>
+                {inn.team}
               </span>
             </button>
           ))}
@@ -322,6 +321,7 @@ export default function SummaryScreen({
 
       {/* Action buttons */}
       <div style={{ marginTop: 'auto', paddingTop: '16px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+        {onUndoAdjustment && <button type="button" className="btn btn-secondary" onClick={onUndoAdjustment}>Undo score adjustment</button>}
         <button className="btn btn-primary" onClick={onResetMatch}>
           <RefreshCw size={16} /> Score New Match
         </button>
