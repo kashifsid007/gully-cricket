@@ -135,7 +135,7 @@ export default function SetupScreen({ onSetupComplete, onViewHistory }) {
             onClick={onViewHistory}
             style={{ justifyContent: 'center' }}
           >
-            📂 View Saved Match Archive
+            View Saved Match Archive
           </button>
         </div>
       </form>

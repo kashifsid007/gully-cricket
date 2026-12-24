@@ -92,7 +92,7 @@ export default function TossScreen({ team1, team2, onTossComplete, onBack }) {
             textAlign: 'center',
             width: '100%'
           }}>
-            🪙 {simulationResult} won the toss!
+            {simulationResult} won the toss!
           </div>
         )}
 
@@ -132,7 +132,7 @@ export default function TossScreen({ team1, team2, onTossComplete, onBack }) {
               onClick={() => setDecision('bat')}
               style={{ flex: 1, height: '60px', display: 'flex', flexDirection: 'column' }}
             >
-              <span style={{ fontSize: '1.1rem' }}>🏏 BAT</span>
+              <span style={{ fontSize: '1.1rem' }}>BAT</span>
               <span style={{ fontSize: '0.7rem', opacity: 0.8 }}>Choose to Bat</span>
             </button>
             <button 
@@ -140,7 +140,7 @@ export default function TossScreen({ team1, team2, onTossComplete, onBack }) {
               onClick={() => setDecision('bowl')}
               style={{ flex: 1, height: '60px', display: 'flex', flexDirection: 'column' }}
             >
-              <span style={{ fontSize: '1.1rem' }}>🥎 BOWL</span>
+              <span style={{ fontSize: '1.1rem' }}>BOWL</span>
               <span style={{ fontSize: '0.7rem', opacity: 0.8 }}>Choose to Bowl</span>
             </button>
           </div>

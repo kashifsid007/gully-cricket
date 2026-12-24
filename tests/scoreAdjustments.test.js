@@ -1,7 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { adjustInningsScore, captureInningsForUndo, getDeliveryCoverage, restoreInningsForUndo } from '../src/utils/deliveryHistory.js';
-import { getFollowOnOrder, hasFollowOn } from '../src/utils/testInnings.js';
+import { canEnforceFollowOn, getFollowOnOrder, hasFollowOn } from '../src/utils/testInnings.js';
+
+test('any positive first-innings lead permits a follow-on choice', () => {
+  assert.equal(canEnforceFollowOn(82, 81), true);
+  assert.equal(canEnforceFollowOn(82, 82), false);
+  assert.equal(canEnforceFollowOn(81, 82), false);
+});
 
 test('team score adjustments persist and undo without changing balls or player figures', () => {
   const innings = { runs: 0, balls: 0, wickets: 0, batsmen: { A: { runs: 0 } }, deliveries: [] };

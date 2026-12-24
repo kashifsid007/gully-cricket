@@ -175,6 +175,7 @@ export default function TournamentTab({ onStartTournamentMatch }) {
   });
   const [newPlayerInput1, setNewPlayerInput1] = useState('');
   const [newPlayerInput2, setNewPlayerInput2] = useState('');
+  const [squadPlayerInputs, setSquadPlayerInputs] = useState({ team1: '', team2: '' });
 
   const allDbPlayers = getAllPlayers();
 
@@ -267,6 +268,46 @@ export default function TournamentTab({ onStartTournamentMatch }) {
     saveTournamentData(nextStore);
   };
 
+  const updateSquad = (teamKey, updater) => {
+    updateData(prev => {
+      const team = prev.teams[teamKey];
+      const squad = updater(team.squad || []);
+      return {
+        ...prev,
+        teams: {
+          ...prev.teams,
+          [teamKey]: {
+            ...team,
+            squad,
+            captain: squad.find(player => player.isCaptain)?.name || squad[0]?.name || '',
+          },
+        },
+      };
+    });
+  };
+
+  const addSquadPlayer = (teamKey, rawName) => {
+    const name = (rawName || '').trim();
+    if (!name) return;
+    const squad = data.teams[teamKey].squad || [];
+    if (squad.some(player => player.name.trim().toLowerCase() === name.toLowerCase())) return;
+    autoRegisterPlayer(name);
+    updateSquad(teamKey, players => [...players, { name, isCaptain: players.length === 0 }]);
+    setSquadPlayerInputs(prev => ({ ...prev, [teamKey]: '' }));
+  };
+
+  const removeSquadPlayer = (teamKey, name) => {
+    updateSquad(teamKey, players => {
+      const remaining = players.filter(player => player.name !== name).map(player => ({ ...player }));
+      if (remaining.length && !remaining.some(player => player.isCaptain)) remaining[0].isCaptain = true;
+      return remaining;
+    });
+  };
+
+  const setSquadCaptain = (teamKey, name) => {
+    updateSquad(teamKey, players => players.map(player => ({ ...player, isCaptain: player.name === name })));
+  };
+
   const handleCreateTournament = (event) => {
     event.preventDefault();
     const team1Squad = newTournament.team1Squad;
@@ -345,7 +386,7 @@ export default function TournamentTab({ onStartTournamentMatch }) {
 
   // Automatically resolve match winners from completed App scoring or manual entries
   const resolvedMatches = (data.matches || []).map((m) => {
-    if (m.winner) return m;
+    if (m.winner || m.resultUndone) return m;
 
     // Search for a completed match scored in the app for this tournament fixture
     const appMatch = appMatches.find((am) =>
@@ -386,13 +427,13 @@ export default function TournamentTab({ onStartTournamentMatch }) {
 
   if (assasinsWins > battleWins) {
     if (assasinsWins >= winsNeeded) {
-      seriesStatus = `🏆 ${team1Name} Won the Series (${assasinsWins}-${battleWins})!`;
+      seriesStatus = `${team1Name} Won the Series (${assasinsWins}-${battleWins})!`;
     } else {
       seriesStatus = `${team1Name} leads the series ${assasinsWins}-${battleWins}`;
     }
   } else if (battleWins > assasinsWins) {
     if (battleWins >= winsNeeded) {
-      seriesStatus = `🏆 ${team2Name} Won the Series (${battleWins}-${assasinsWins})!`;
+      seriesStatus = `${team2Name} Won the Series (${battleWins}-${assasinsWins})!`;
     } else {
       seriesStatus = `${team2Name} leads the series ${battleWins}-${assasinsWins}`;
     }
@@ -411,21 +452,30 @@ export default function TournamentTab({ onStartTournamentMatch }) {
     updateData(prev => {
       const updatedMatches = (prev.matches || []).map(match => {
         if (String(match.id) === String(matchId)) {
-          const isSame = match.winner === winnerType;
           return {
             ...match,
-            winner: isSame ? null : winnerType,
-            resultSummary: isSame ? "" : (match.resultSummary || (
+            winner: winnerType,
+            resultUndone: false,
+            resultSummary: (
               winnerType === 'team1' ? `${team1Name} won`
                 : winnerType === 'team2' ? `${team2Name} won`
                   : 'Match Tied'
-            ))
+            )
           };
         }
         return match;
       });
       return { ...prev, matches: updatedMatches };
     });
+  };
+
+  const handleUndoWinner = (matchId) => {
+    updateData(prev => ({
+      ...prev,
+      matches: (prev.matches || []).map(match => String(match.id) === String(matchId)
+        ? { ...match, winner: null, resultSummary: '', resultUndone: true }
+        : match),
+    }));
   };
 
   const handleSaveResultSummary = (matchId) => {
@@ -446,7 +496,7 @@ export default function TournamentTab({ onStartTournamentMatch }) {
     if (window.confirm(`Reset all ${resolvedMatches.length} match results and series score back to 0-0?`)) {
       updateData(prev => ({
         ...prev,
-        matches: (prev.matches || []).map(m => ({ ...m, winner: null, resultSummary: "" }))
+        matches: (prev.matches || []).map(m => ({ ...m, winner: null, resultSummary: "", resultUndone: true }))
       }));
     }
   };
@@ -459,7 +509,7 @@ export default function TournamentTab({ onStartTournamentMatch }) {
     ];
 
     all.forEach(name => autoRegisterPlayer(name));
-    setSyncMessage(`✓ All ${all.length} squad members synced to Players Directory!`);
+    setSyncMessage(`All ${all.length} squad members synced to Players Directory!`);
     setTimeout(() => setSyncMessage(''), 3500);
   };
 
@@ -652,6 +702,39 @@ export default function TournamentTab({ onStartTournamentMatch }) {
           </div>
         </div>
       </div>
+      <div className="squad-edit-grid">
+        {['team1', 'team2'].map(teamKey => {
+          const team = data.teams[teamKey];
+          const available = allDbPlayers.filter(player =>
+            !team.squad.some(member => member.name.trim().toLowerCase() === player.name.trim().toLowerCase())
+          );
+          return <div className="card squad-edit-card" key={teamKey}>
+            <h3>Edit {team.name} squad</h3>
+            <label className="form-label" htmlFor={`${teamKey}-registered-player`}>Add registered player</label>
+            <select id={`${teamKey}-registered-player`} className="form-input" value="" onChange={event => addSquadPlayer(teamKey, event.target.value)}>
+              <option value="">Select a player</option>
+              {available.map(player => <option key={player.id || player.name} value={player.name}>{player.name}</option>)}
+            </select>
+            <label className="form-label" htmlFor={`${teamKey}-new-player`}>Add new player</label>
+            <div className="squad-add-row">
+              <input id={`${teamKey}-new-player`} className="form-input" value={squadPlayerInputs[teamKey]}
+                onChange={event => setSquadPlayerInputs(prev => ({ ...prev, [teamKey]: event.target.value }))}
+                onKeyDown={event => { if (event.key === 'Enter') addSquadPlayer(teamKey, squadPlayerInputs[teamKey]); }}
+                placeholder="Player name" />
+              <button type="button" className="btn btn-primary" onClick={() => addSquadPlayer(teamKey, squadPlayerInputs[teamKey])}><Plus size={15} /> Add</button>
+            </div>
+            <div className="squad-edit-list">
+              {team.squad.map(player => <div className="squad-edit-player" key={player.name}>
+                <strong>{player.name}{player.isCaptain ? ' (c)' : ''}</strong>
+                <div>
+                  <button type="button" className="btn btn-secondary" disabled={player.isCaptain} onClick={() => setSquadCaptain(teamKey, player.name)}>Captain</button>
+                  <button type="button" className="btn btn-secondary" aria-label={`Remove ${player.name} from ${team.name}`} disabled={team.squad.length <= 2} title={team.squad.length <= 2 ? 'Keep at least two players for a batting lineup' : 'Remove player'} onClick={() => removeSquadPlayer(teamKey, player.name)}><X size={15} /></button>
+                </div>
+              </div>)}
+            </div>
+          </div>;
+        })}
+      </div>
       </>
       )}
 
@@ -715,7 +798,7 @@ export default function TournamentTab({ onStartTournamentMatch }) {
               {/* Match Result / Score Note */}
               {m.resultSummary && !isEditingThis && (
                 <div className="fixture-result-summary">
-                  🏆 <strong>Result:</strong> {m.resultSummary}
+                  <strong>Result:</strong> {m.resultSummary}
                   <button 
                     className="btn-text-edit" 
                     onClick={() => { setEditingScoreId(m.id); setCustomNote(m.resultSummary); }}
@@ -760,30 +843,31 @@ export default function TournamentTab({ onStartTournamentMatch }) {
                     className={`btn-winner-pick assasins-btn ${isAssasinsWinner ? 'selected' : ''}`}
                     onClick={() => handleSetWinner(m.id, 'team1')}
                   >
-                    🏆 {team1Name} Won
+                    {team1Name} Won
                   </button>
 
                   <button 
                     className={`btn-winner-pick battle-btn ${isBattleWinner ? 'selected' : ''}`}
                     onClick={() => handleSetWinner(m.id, 'team2')}
                   >
-                    🏆 {team2Name} Won
+                    {team2Name} Won
                   </button>
 
                   <button 
                     className={`btn-winner-pick tied-btn ${isTied ? 'selected' : ''}`}
                     onClick={() => handleSetWinner(m.id, 'tied')}
                   >
-                    🤝 Tied
+                    Tied
                   </button>
 
                   {m.winner && (
                     <button 
                       className="btn-winner-pick clear-btn"
-                      onClick={() => handleSetWinner(m.id, m.winner)}
-                      title="Clear result"
+                      onClick={() => handleUndoWinner(m.id)}
+                      title="Undo result"
+                      aria-label={`Undo result for ${m.name}`}
                     >
-                      ✕
+                      Clear
                     </button>
                   )}
                 </div>
@@ -840,7 +924,7 @@ export default function TournamentTab({ onStartTournamentMatch }) {
             {data.rules.map((rule) => (
               <div key={rule.id} className="card rule-card">
                 <div className="rule-badge-num">
-                  <span>◆</span>
+                  <span aria-hidden="true">•</span>
                 </div>
                 <div className="rule-details">
                   <div className="rule-title-row">

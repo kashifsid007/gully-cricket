@@ -32,32 +32,32 @@ export default function ShareModal({
 
   // Build formatted plain text for sharing
   const generateShareText = () => {
-    let text = `🏏 *GULLY CRICKET MATCH SCORECARD* 🏏\n`;
+    let text = `*GULLY CRICKET MATCH SCORECARD*\n`;
     text += `------------------------------------\n`;
-    text += `🏆 *${matchSettings?.team1 || 'Team A'} vs ${matchSettings?.team2 || 'Team B'}*\n`;
-    text += `📌 Format: ${matchSettings?.format === 'test' ? 'Test Match' : `${matchSettings?.overs} Overs`}\n`;
+    text += `*${matchSettings?.team1 || 'Team A'} vs ${matchSettings?.team2 || 'Team B'}*\n`;
+    text += `Format: ${matchSettings?.format === 'test' ? 'Test Match' : `${matchSettings?.overs} Overs`}\n`;
     if (stumpsStatus) {
-      text += `🌙 Status: ${stumpsStatus}\n`;
+      text += `Status: ${stumpsStatus}\n`;
     } else if (resultText) {
-      text += `📢 Result: ${resultText}\n`;
+      text += `Result: ${resultText}\n`;
     }
     text += `------------------------------------\n`;
-    text += `🔥 *${teamName}*: ${runs}/${wickets} (${oversStr} Overs)\n`;
-    text += `⚡ CRR: ${runRate}\n\n`;
+    text += `*${teamName}*: ${runs}/${wickets} (${oversStr} Overs)\n`;
+    text += `CRR: ${runRate}\n\n`;
 
     if (strikerName && strikerStats) {
-      text += `🏏 *${strikerName}*: ${strikerStats.runs} (${strikerStats.balls}b, ${strikerStats.fours}x4, ${strikerStats.sixes}x6)\n`;
+      text += `Striker *${strikerName}*: ${strikerStats.runs} (${strikerStats.balls}b, ${strikerStats.fours}x4, ${strikerStats.sixes}x6)\n`;
     }
     if (nonStrikerName && nonStrikerStats) {
-      text += `🚶‍♂️ *${nonStrikerName}*: ${nonStrikerStats.runs} (${nonStrikerStats.balls}b, ${nonStrikerStats.fours}x4, ${nonStrikerStats.sixes}x6)\n`;
+      text += `Non-striker *${nonStrikerName}*: ${nonStrikerStats.runs} (${nonStrikerStats.balls}b, ${nonStrikerStats.fours}x4, ${nonStrikerStats.sixes}x6)\n`;
     }
     if (bowlerName && bowlerStats) {
       const bOvers = `${Math.floor(bowlerStats.balls / 6)}.${bowlerStats.balls % 6}`;
-      text += `🥎 *${bowlerName}*: ${bowlerStats.wickets}/${bowlerStats.runs} (${bOvers} ov)\n`;
+      text += `Bowler *${bowlerName}*: ${bowlerStats.wickets}/${bowlerStats.runs} (${bOvers} ov)\n`;
     }
 
     text += `------------------------------------\n`;
-    text += `Shared via Gully Cricket App 🚀`;
+    text += `Shared via Gully Cricket App`;
     return text;
   };
 
@@ -135,7 +135,7 @@ export default function ShareModal({
     ctx.fillStyle = '#2457d6';
     ctx.font = 'bold 20px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('⚡ GULLY CRICKET SCORECARD ⚡', width / 2, 60);
+    ctx.fillText('GULLY CRICKET SCORECARD', width / 2, 60);
 
     // Match Teams Title
     ctx.fillStyle = '#101d3d';
@@ -207,13 +207,13 @@ export default function ShareModal({
       ctx.textAlign = 'center';
       ctx.fillStyle = '#946000';
       ctx.font = 'bold 22px sans-serif';
-      ctx.fillText(`🌙 ${stumpsStatus.toUpperCase()}`, width / 2, currentY);
+      ctx.fillText(stumpsStatus.toUpperCase(), width / 2, currentY);
       currentY += 40;
     } else if (resultText) {
       ctx.textAlign = 'center';
       ctx.fillStyle = '#2457d6';
       ctx.font = 'bold 20px sans-serif';
-      ctx.fillText(`📢 ${resultText}`, width / 2, currentY);
+      ctx.fillText(resultText, width / 2, currentY);
       currentY += 40;
     }
 
@@ -234,7 +234,7 @@ export default function ShareModal({
     if (strikerName && strikerStats) {
       ctx.fillStyle = '#2457d6';
       ctx.font = 'bold 18px sans-serif';
-      ctx.fillText(`🏏 ${strikerName} (Striker):`, 55, statsY);
+      ctx.fillText(`${strikerName} (Striker):`, 55, statsY);
       ctx.fillStyle = '#101d3d';
       ctx.fillText(`${strikerStats.runs} (${strikerStats.balls}b)  [4s: ${strikerStats.fours} | 6s: ${strikerStats.sixes}]`, 300, statsY);
       statsY += 40;
@@ -243,7 +243,7 @@ export default function ShareModal({
     if (nonStrikerName && nonStrikerStats) {
       ctx.fillStyle = '#465572';
       ctx.font = '18px sans-serif';
-      ctx.fillText(`🚶‍♂️ ${nonStrikerName}:`, 55, statsY);
+      ctx.fillText(`${nonStrikerName} (Non-striker):`, 55, statsY);
       ctx.fillStyle = '#101d3d';
       ctx.fillText(`${nonStrikerStats.runs} (${nonStrikerStats.balls}b)`, 300, statsY);
       statsY += 40;
@@ -253,7 +253,7 @@ export default function ShareModal({
       const bOv = `${Math.floor(bowlerStats.balls / 6)}.${bowlerStats.balls % 6}`;
       ctx.fillStyle = '#2457d6';
       ctx.font = 'bold 18px sans-serif';
-      ctx.fillText(`🥎 ${bowlerName} (Bowler):`, 55, statsY);
+      ctx.fillText(`${bowlerName} (Bowler):`, 55, statsY);
       ctx.fillStyle = '#101d3d';
       ctx.fillText(`${bowlerStats.wickets}-${bowlerStats.runs} (${bOv} ov)`, 300, statsY);
     }

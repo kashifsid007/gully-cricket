@@ -129,7 +129,7 @@ export default function PlayersTab() {
       {/* Header & Add Button */}
       <div className="directory-heading" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
         <div>
-          <h2 style={{ fontSize: '1.4rem', margin: 0 }}>👥 Player Directory</h2>
+          <h2 style={{ fontSize: '1.4rem', margin: 0 }}>Player Directory</h2>
           <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
             Upload photos & manage registered players
           </p>
@@ -260,7 +260,7 @@ export default function PlayersTab() {
         <div className="overlay" style={{ zIndex: 1000 }}>
           <div className="modal">
             <h3 className="modal-title">
-              {editingPlayer ? '✏️ Edit Player Profile' : '➕ Register New Player'}
+              {editingPlayer ? 'Edit Player Profile' : 'Register New Player'}
             </h3>
             
             <form onSubmit={handleSavePlayerSubmit}>

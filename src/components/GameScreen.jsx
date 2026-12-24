@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Undo, ArrowRight, Share2, Moon, ListOrdered } from 'lucide-react';
 import BroadcastScorecard from './BroadcastScorecard';
-import BroadcastPlayerBanner from './BroadcastPlayerBanner';
 import ShareModal from './ShareModal';
 import BallByBallDialog from './BallByBallDialog';
 import { autoRegisterPlayer } from '../utils/playerDb';
@@ -347,31 +346,26 @@ export default function GameScreen({
         stumpsStatus={stumpsStatus}
         targetInfo={targetInfo}
         inningsList={inningsList}
-      />
-
-      {/* TV BROADCAST HORIZONTAL PLAYER BANNER WITH POP-OUT AVATARS (Matching Reference Image) */}
-      {isTest && currentInningsIndex >= 2 && hasFollowOn(inningsList) && (
-        <p className="follow-on-status">Follow-on enforced · {inningsList[2].team} batted again</p>
-      )}
-      <BroadcastPlayerBanner
-        battingTeam={currentInnings.team}
-        bowlingTeam={currentInnings.bowlingTeam}
         strikerName={strikerName}
-        strikerStats={strikerStats}
         nonStrikerName={nonStrikerName}
+        strikerStats={strikerStats}
         nonStrikerStats={nonStrikerStats}
         bowlerName={bowlerName}
         bowlerStats={bowlerStats}
-        onSwapBatsmen={onSwapBatsmen}
         onRenameClick={handleRenameClick}
+        onSwapBatsmen={onSwapBatsmen}
       />
 
+      {/* Follow-on status */}
+      {isTest && currentInningsIndex >= 2 && hasFollowOn(inningsList) && (
+        <p className="follow-on-status">Follow-on enforced · {inningsList[2].team} batted again</p>
+      )}
       {/* PERSISTENT LIVE MATCH STATUS & CHASE BANNER ON SCREEN */}
       <div className={`live-screen-chase-banner ${isChasing ? 'is-chase' : 'is-first-inn'}`} role="status">
         {isChasing ? (
           <div className="chase-banner-content">
             <div className="chase-banner-primary">
-              <span className="chase-badge-tag">🎯 LIVE CHASE</span>
+              <span className="chase-badge-tag">LIVE CHASE</span>
               <span className="chase-stat-headline">
                 {runsNeeded > 0 ? (
                   <>
@@ -379,11 +373,11 @@ export default function GameScreen({
                   </>
                 ) : runsNeeded === 0 ? (
                   <>
-                    ⚖️ Scores Level! Need 1 run in {ballsRemaining} balls to win
+                    Scores Level! Need 1 run in {ballsRemaining} balls to win
                   </>
                 ) : (
                   <>
-                    🏆 Target Achieved! {currentInnings.team} won the match!
+                    Target Achieved! {currentInnings.team} won the match!
                   </>
                 )}
               </span>
@@ -403,7 +397,7 @@ export default function GameScreen({
         ) : isFirstInnings ? (
           <div className="chase-banner-content">
             <div className="chase-banner-primary">
-              <span className="chase-badge-tag first-inn">🏏 1ST INNINGS</span>
+              <span className="chase-badge-tag first-inn">1ST INNINGS</span>
               <span className="chase-stat-headline">
                 <strong>{firstInnBallsLeft}</strong> balls left in innings ({oversStr} bowled)
               </span>
@@ -419,7 +413,7 @@ export default function GameScreen({
         ) : (
           <div className="chase-banner-content">
             <div className="chase-banner-primary">
-              <span className="chase-badge-tag">🏏 STATUS</span>
+              <span className="chase-badge-tag">STATUS</span>
               <span className="chase-stat-headline">
                 {chaseStatusText || `Innings ${currentInningsIndex + 1}`}
               </span>
@@ -460,7 +454,7 @@ export default function GameScreen({
           marginBottom: '8px'
         }} onClick={triggerNewBowlerPrompt}>
           <span style={{ color: 'var(--secondary)', fontWeight: 'bold', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', fontSize: '0.9rem' }}>
-            🔄 Over Complete! Click to change bowler <ArrowRight size={16} />
+            Over Complete! Click to change bowler <ArrowRight size={16} />
           </span>
         </div>
       )}
@@ -517,7 +511,7 @@ export default function GameScreen({
               onClick={() => setShowDeclareConfirm(true)}
               style={{ flex: '1 1 28%', padding: '8px' }}
             >
-              🏁 Declare
+              Declare
             </button>
           )}
 
@@ -532,7 +526,7 @@ export default function GameScreen({
               border: '1px solid rgba(255, 145, 0, 0.4)' 
             }}
           >
-            🛑 All Out
+            All Out
           </button>
         </div>
       </div>
@@ -588,7 +582,7 @@ export default function GameScreen({
       {showRenameModal && (
         <div className="overlay">
           <div className="modal">
-            <h3 className="modal-title">✏️ Rename {renameType.replace(/^\w/, c => c.toUpperCase())}</h3>
+            <h3 className="modal-title">Rename {renameType.replace(/^\w/, c => c.toUpperCase())}</h3>
             <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', textAlign: 'center', marginBottom: '8px' }}>
               Modify name of <strong>{renameOldName}</strong>. Stats will be preserved.
             </p>
@@ -631,7 +625,7 @@ export default function GameScreen({
       {showWicketModal && (
         <div className="overlay">
           <div className="modal">
-            <h3 className="modal-title">🛑 Wicket / Dismissal</h3>
+            <h3 className="modal-title">Wicket / Dismissal</h3>
             <form onSubmit={handleWicketSubmit}>
               <div className="form-group">
                 <label className="form-label">Who is Out?</label>
@@ -641,14 +635,14 @@ export default function GameScreen({
                     className={`btn ${whoIsOut === 'striker' ? 'btn-primary' : 'btn-secondary'}`}
                     onClick={() => setWhoIsOut('striker')}
                   >
-                    🏏 Striker ({strikerName})
+                    Striker ({strikerName})
                   </button>
                   <button 
                     type="button" 
                     className={`btn ${whoIsOut === 'nonStriker' ? 'btn-primary' : 'btn-secondary'}`}
                     onClick={() => setWhoIsOut('nonStriker')}
                   >
-                    🚶‍♂️ Non-Striker ({nonStrikerName})
+                    Non-Striker ({nonStrikerName})
                   </button>
                 </div>
               </div>
@@ -687,7 +681,7 @@ export default function GameScreen({
                       >
                         <span className="chip-avatar">{p.name.substring(0, 2).toUpperCase()}</span>
                         <span className="chip-name">{p.name}</span>
-                        {isAlreadyOut && <span style={{ fontSize: '0.6rem', color: 'var(--error)', marginLeft: '2px' }}>✕</span>}
+                        {isAlreadyOut && <span style={{ fontSize: '0.6rem', color: 'var(--error)', marginLeft: '2px' }}>Out</span>}
                       </button>
                     );
                   })}
@@ -729,7 +723,7 @@ export default function GameScreen({
       {showBowlerModal && (
         <div className="overlay">
           <div className="modal">
-            <h3 className="modal-title">🔄 Over Complete - Select Bowler</h3>
+            <h3 className="modal-title">Over Complete - Select Bowler</h3>
             <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', textAlign: 'center', marginBottom: '8px' }}>
               Current Bowler: <strong>{bowlerName}</strong>. Enter next bowler.
             </p>
@@ -792,7 +786,7 @@ export default function GameScreen({
       {showDeclareConfirm && (
         <div className="overlay">
           <div className="modal">
-            <h3 className="modal-title">🏁 Declare Innings?</h3>
+            <h3 className="modal-title">Declare Innings?</h3>
             <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', textAlign: 'center', marginBottom: '16px' }}>
               Are you sure you want to declare <strong>{currentInnings.team}</strong>'s innings at {totalRuns}/{totalWickets}?
             </p>
@@ -812,7 +806,7 @@ export default function GameScreen({
       {showAllOutConfirm && (
         <div className="overlay">
           <div className="modal">
-            <h3 className="modal-title">🛑 Force All Out?</h3>
+            <h3 className="modal-title">Force All Out?</h3>
             <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', textAlign: 'center', marginBottom: '16px' }}>
               Declare <strong>{currentInnings.team}</strong> all out with fewer than 10 wickets?
             </p>
@@ -832,7 +826,7 @@ export default function GameScreen({
       {showStumpsConfirm && (
         <div className="overlay">
           <div className="modal">
-            <h3 className="modal-title">🌙 Declare Day Stumps?</h3>
+            <h3 className="modal-title">Declare Day Stumps?</h3>
             <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', textAlign: 'center', marginBottom: '16px' }}>
               This will mark the end of today's play in this Test match. The score <strong>{currentInnings.team} {totalRuns}/{totalWickets}</strong> will be saved as Day Stumps and you can resume anytime from the Incomplete Matches tab!
             </p>

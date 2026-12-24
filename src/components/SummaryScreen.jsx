@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { Trophy, RefreshCw, Calendar, Share2 } from 'lucide-react';
+import { Trophy, RefreshCw, Calendar, Share2, X } from 'lucide-react';
 import BroadcastScorecard from './BroadcastScorecard';
 import ShareModal from './ShareModal';
 import BallByBallHistory from './BallByBallHistory';
 import { hasFollowOn } from '../utils/testInnings';
-import { getPlayerByName, getPlayerInitials } from '../utils/playerDb';
+import { autoRegisterPlayer, getPlayerByName, getPlayerInitials } from '../utils/playerDb';
 
 export default function SummaryScreen({
   inningsList,
@@ -12,11 +12,33 @@ export default function SummaryScreen({
   toss,
   onResetMatch,
   onGoToHistory,
-  onUndoAdjustment,
+  onUndoResult,
+  onRenameInningsBatter,
 }) {
   const [activeTab, setActiveTab] = useState(0);
   const [showShareModal, setShowShareModal] = useState(false);
   const [reviewView, setReviewView] = useState('scorecard');
+  const [renameTarget, setRenameTarget] = useState(null);
+  const [renameName, setRenameName] = useState('');
+  const [renameError, setRenameError] = useState('');
+
+  const saveBatterName = (event) => {
+    event.preventDefault();
+    if (!renameTarget || !onRenameInningsBatter) return;
+    const name = renameName.trim();
+    if (!name) { setRenameError('Enter a player name.'); return; }
+    const players = renameTarget.role === 'bowler'
+      ? inningsList[renameTarget.inningsIndex]?.bowlers || {}
+      : inningsList[renameTarget.inningsIndex]?.batsmen || {};
+    if (name !== renameTarget.oldName && Object.keys(players).some(existing => existing.toLowerCase() === name.toLowerCase())) {
+      setRenameError('This player is already in this innings.');
+      return;
+    }
+    autoRegisterPlayer(name);
+    onRenameInningsBatter(renameTarget.role, renameTarget.oldName, name, renameTarget.inningsIndex);
+    setRenameTarget(null);
+    setRenameError('');
+  };
 
   // Calculate result text
   const getMatchResult = () => {
@@ -143,8 +165,19 @@ export default function SummaryScreen({
           wickets={innings.wickets}
           balls={innings.balls}
           isTest={matchSettings?.format === 'test'}
-          inningsIndex={index}
+          inningsIndex={inningsList.indexOf(innings)}
           inningsList={inningsList}
+          strikerName={innings.strikerName}
+          nonStrikerName={innings.nonStrikerName}
+          strikerStats={innings.batsmen?.[innings.strikerName]}
+          nonStrikerStats={innings.batsmen?.[innings.nonStrikerName]}
+          bowlerName={innings.bowlerName}
+          bowlerStats={innings.bowlers?.[innings.bowlerName]}
+          onRenameClick={onRenameInningsBatter ? (role, oldName) => {
+            setRenameTarget({ role, oldName, inningsIndex: inningsList.indexOf(innings) });
+            setRenameName(oldName);
+            setRenameError('');
+          } : null}
         />
 
         {/* Batsmen Table */}
@@ -321,16 +354,30 @@ export default function SummaryScreen({
 
       {/* Action buttons */}
       <div style={{ marginTop: 'auto', paddingTop: '16px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-        {onUndoAdjustment && <button type="button" className="btn btn-secondary" onClick={onUndoAdjustment}>Undo score adjustment</button>}
+        {onUndoResult && <button type="button" className="btn btn-secondary" onClick={onUndoResult}>Undo last action and resume match</button>}
         <button className="btn btn-primary" onClick={onResetMatch}>
           <RefreshCw size={16} /> Score New Match
         </button>
         <button className="btn btn-secondary" onClick={onGoToHistory}>
-          📂 View Match History Archive
+          View Match History Archive
         </button>
       </div>
 
       {/* SHARE SCORECARD MODAL */}
+      {renameTarget && <div className="overlay" role="presentation">
+        <div className="modal" role="dialog" aria-modal="true" aria-label="Rename batter">
+          <div className="tournament-modal-header">
+            <h3 className="modal-title">Rename {renameTarget.role === 'striker' ? 'striker' : renameTarget.role === 'bowler' ? 'bowler' : 'non-striker'}</h3>
+            <button type="button" className="edit-name-btn" aria-label="Close rename" onClick={() => setRenameTarget(null)}><X size={18} /></button>
+          </div>
+          <form onSubmit={saveBatterName}>
+            <label className="form-label" htmlFor="summary-batter-name">Player name</label>
+            <input id="summary-batter-name" className="form-input" value={renameName} onChange={event => setRenameName(event.target.value)} autoFocus />
+            {renameError && <p className="lineup-error" role="alert">{renameError}</p>}
+            <button type="submit" className="btn btn-primary" style={{ marginTop: '12px' }}>Save name</button>
+          </form>
+        </div>
+      </div>}
       <ShareModal
         isOpen={showShareModal}
         onClose={() => setShowShareModal(false)}

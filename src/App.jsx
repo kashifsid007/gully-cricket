@@ -19,7 +19,7 @@ import {
 } from './utils/realtimeDb';
 import { determineMatchOutcome } from './utils/matchOutcome';
 import { adjustInningsScore, captureInningsForUndo, createDeliveryRecord, restoreDeliveryHistory, restoreInningsForUndo } from './utils/deliveryHistory';
-import { FOLLOW_ON_MINIMUM_LEAD, getFollowOnOrder, hasFollowOn } from './utils/testInnings';
+import { canEnforceFollowOn, getFollowOnOrder, hasFollowOn } from './utils/testInnings';
 
 // Deep cloning helper
 const cloneState = (stateObj) => JSON.parse(JSON.stringify(stateObj));
@@ -33,6 +33,9 @@ const ensureInningsShape = (inn, battingTeam = 'Team 1', bowlingTeam = 'Team 2')
   runs: Number(inn?.runs) || 0,
   wickets: Number(inn?.wickets) || 0,
   balls: Number(inn?.balls) || 0,
+  strikerName: inn?.strikerName || '',
+  nonStrikerName: inn?.nonStrikerName || '',
+  bowlerName: inn?.bowlerName || '',
   declared: Boolean(inn?.declared),
   allOutForce: Boolean(inn?.allOutForce),
   extras: {
@@ -94,12 +97,12 @@ export default function App() {
   const lastRemoteVersion = useRef(0);
 
   useEffect(() => {
-    document.documentElement.dataset.theme = 'light';
-    document.documentElement.style.colorScheme = 'light';
-    window.localStorage.setItem(THEME_STORAGE_KEY, 'light');
+    document.documentElement.dataset.theme = 'broadcast';
+    document.documentElement.style.colorScheme = 'dark';
+    window.localStorage.setItem(THEME_STORAGE_KEY, 'broadcast');
 
     const themeColor = document.querySelector('meta[name="theme-color"]');
-    themeColor?.setAttribute('content', '#f5f7fc');
+    themeColor?.setAttribute('content', '#171e2b');
   }, []);
 
   // Central navigation function synchronized with browser history
@@ -335,6 +338,9 @@ export default function App() {
       );
 
       const cur = copy[currentInningsIndex];
+      cur.strikerName = sName;
+      cur.nonStrikerName = nsName;
+      cur.bowlerName = bName;
       cur.batsmen = cur.batsmen || {};
       cur.bowlers = cur.bowlers || {};
       cur.extras = cur.extras || { wide: 0, noBall: 0, bye: 0, legBye: 0 };
@@ -359,39 +365,50 @@ export default function App() {
   // Swap strike manually
   const handleSwapBatsmen = () => {
     pushHistory(inningsList, currentInningsIndex, strikerName, nonStrikerName, bowlerName);
+    setInningsList(prev => {
+      const copy = cloneState(prev);
+      copy[currentInningsIndex].strikerName = nonStrikerName;
+      copy[currentInningsIndex].nonStrikerName = strikerName;
+      return copy;
+    });
     const temp = strikerName;
     setStrikerName(nonStrikerName);
     setNonStrikerName(temp);
   };
 
   // Rename a player mid-game
-  const handleRenamePlayer = (type, oldName, newName) => {
+  const handleRenamePlayer = (type, oldName, newName, targetIndex = currentInningsIndex) => {
     if (!newName || !newName.trim()) return;
     const trimmedNewName = newName.trim();
     if (trimmedNewName === oldName) return;
 
-    pushHistory(inningsList, currentInningsIndex, strikerName, nonStrikerName, bowlerName);
+    if (screen !== 'SUMMARY') pushHistory(inningsList, currentInningsIndex, strikerName, nonStrikerName, bowlerName);
 
     setInningsList(prev => {
       const copy = cloneState(prev);
-      const cur = copy[currentInningsIndex];
+      const cur = copy[targetIndex];
       
       if ((type === 'striker' || type === 'nonStriker') && cur.batsmen[oldName]) {
         cur.batsmen[trimmedNewName] = { ...cur.batsmen[oldName] };
         delete cur.batsmen[oldName];
+        if (cur.strikerName === oldName) cur.strikerName = trimmedNewName;
+        if (cur.nonStrikerName === oldName) cur.nonStrikerName = trimmedNewName;
       }
 
       if (type === 'bowler' && cur.bowlers[oldName]) {
         cur.bowlers[trimmedNewName] = { ...cur.bowlers[oldName] };
         delete cur.bowlers[oldName];
+        if (cur.bowlerName === oldName) cur.bowlerName = trimmedNewName;
       }
 
       return copy;
     });
 
-    if (type === 'striker') setStrikerName(trimmedNewName);
-    if (type === 'nonStriker') setNonStrikerName(trimmedNewName);
-    if (type === 'bowler') setBowlerName(trimmedNewName);
+    if (targetIndex === currentInningsIndex) {
+      if (type === 'striker') setStrikerName(trimmedNewName);
+      if (type === 'nonStriker') setNonStrikerName(trimmedNewName);
+      if (type === 'bowler') setBowlerName(trimmedNewName);
+    }
   };
 
   // Declare current innings as "All Out"
@@ -568,6 +585,10 @@ export default function App() {
     });
     if (delivery) curInnings.deliveries = [...(curInnings.deliveries || []), delivery];
 
+    curInnings.strikerName = nextStriker;
+    curInnings.nonStrikerName = nextNonStriker;
+    curInnings.bowlerName = nextBowler;
+
     setStrikerName(nextStriker);
     setNonStrikerName(nextNonStriker);
     setBowlerName(nextBowler);
@@ -609,7 +630,7 @@ export default function App() {
     setNonStrikerName(previousState.nonStrikerName);
     setBowlerName(previousState.bowlerName);
     setHistory(priorHistory);
-    if (screen === 'SUMMARY' && previousState.actionType === 'adjustment') {
+    if (screen === 'SUMMARY') {
       if (matchSettings?.tournamentId && matchSettings.tournamentMatchId != null) {
         updateTournamentMatchResult(matchSettings.tournamentId, matchSettings.tournamentMatchId, null);
       }
@@ -649,7 +670,7 @@ export default function App() {
           const teamBScore1 = updatedInningsList[1].runs;
           
           const lead = teamAScore1 - teamBScore1;
-          const enforce = lead >= FOLLOW_ON_MINIMUM_LEAD && window.confirm(
+          const enforce = canEnforceFollowOn(teamAScore1, teamBScore1) && window.confirm(
             `${team1Name} leads by ${lead} runs. Enforce the follow-on so ${team2Name} bats again? Cancel keeps the normal batting order.`
           );
           const [thirdBatting, fourthBatting] = getFollowOnOrder(updatedInningsList, enforce);
@@ -969,7 +990,8 @@ export default function App() {
                 toss={toss}
                 onResetMatch={handleResetMatch}
                 onGoToHistory={() => navigateTo('history', 'SUMMARY')}
-                onUndoAdjustment={history.at(-1)?.actionType === 'adjustment' ? handleUndo : undefined}
+                onUndoResult={history.length > 0 ? handleUndo : undefined}
+                onRenameInningsBatter={handleRenamePlayer}
               />
             )}
           </>

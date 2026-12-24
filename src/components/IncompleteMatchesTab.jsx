@@ -23,7 +23,7 @@ export default function IncompleteMatchesTab({ onResumeMatch }) {
   return (
     <div className="incomplete-tab-container" style={{ paddingBottom: '70px' }}>
       <div style={{ marginBottom: '16px' }}>
-        <h2 style={{ fontSize: '1.4rem', margin: 0 }}>⏳ Incomplete Matches</h2>
+        <h2 style={{ fontSize: '1.4rem', margin: 0 }}>Incomplete Matches</h2>
         <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
           Paused games & Day Stumps matches ready to resume
         </p>
@@ -86,7 +86,7 @@ export default function IncompleteMatchesTab({ onResumeMatch }) {
                     </div>
                     {match.matchSettings?.format === 'limited' && match.currentInningsIndex === 1 && match.inningsList?.[0] && (
                       <div style={{ fontSize: '0.78rem', color: 'var(--primary)', fontWeight: 700, marginTop: '2px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                        <span>🎯 Need {Math.max(0, (match.inningsList[0].runs + 1) - runs)} runs in {Math.max(0, ((Number(match.matchSettings?.overs) || 5) * 6) - balls)} balls</span>
+                        <span>Need {Math.max(0, (match.inningsList[0].runs + 1) - runs)} runs in {Math.max(0, ((Number(match.matchSettings?.overs) || 5) * 6) - balls)} balls</span>
                       </div>
                     )}
                     <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '4px', marginTop: '4px' }}>
