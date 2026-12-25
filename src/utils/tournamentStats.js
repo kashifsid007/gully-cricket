@@ -20,7 +20,7 @@ export const buildTournamentStats = (matches, tournament) => {
   // completed scorecard once, while keeping unlinked legacy scorecards distinct.
   const completed = new Map();
   matches.filter((match) => match.matchSettings?.tournamentId === tournament.id
-    && (match.status === 'Completed' || match.screen === 'SUMMARY'))
+    && match.status === 'Completed')
     .forEach((match) => {
       const key = String(match.matchSettings.tournamentMatchId ?? match.id);
       const previous = completed.get(key);

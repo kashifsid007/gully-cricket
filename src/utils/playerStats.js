@@ -29,7 +29,7 @@ export const buildPlayerStats = (matches) => {
   const statsByPlayer = {};
 
   matches
-    .filter((match) => match.status === 'Completed' || match.screen === 'SUMMARY')
+    .filter((match) => match.status === 'Completed')
     .forEach((match) => {
       const format = match.matchSettings?.format === 'test' ? 'test' : 'limited';
       const tournamentId = match.matchSettings?.tournamentId;
