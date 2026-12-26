@@ -1,6 +1,7 @@
 import { getApp, getApps, initializeApp } from '@firebase/app';
-import { getDatabase, onValue, ref, remove, set } from '@firebase/database';
+import { getDatabase, onValue, ref, remove, runTransaction, set } from '@firebase/database';
 import { createMatchStart, recordFixtureStart } from './matchDates';
+import { extendAshesTestSeries } from './tournamentMigrations';
 
 const ROOT_PATH = 'gully-cricket';
 
@@ -62,7 +63,11 @@ const cloneForDatabase = (value) => JSON.parse(JSON.stringify(value));
 const readLocal = (type, fallback = channels[type].fallback) => {
   try {
     const value = localStorage.getItem(STORAGE_KEYS[type]);
-    return value ? JSON.parse(value) : fallback;
+    const saved = value ? JSON.parse(value) : fallback;
+    if (type !== 'tournament') return saved;
+    const migrated = extendAshesTestSeries(saved);
+    if (migrated !== saved) writeLocal(type, migrated);
+    return migrated;
   } catch (error) {
     console.error(`Could not read ${type} data from local storage.`, error);
     return fallback;
@@ -139,8 +144,14 @@ const startRemoteListener = (type) => {
       void set(ref(database, `${ROOT_PATH}/${type}/_initialized`), true);
     }
 
-    const value = deserialize(type, snapshot.val());
+    const saved = deserialize(type, snapshot.val());
+    const value = type === 'tournament' ? extendAshesTestSeries(saved) : saved;
     cacheAndNotify(type, value);
+    if (type === 'tournament' && value !== saved) {
+      void runTransaction(dataRef, extendAshesTestSeries).catch((error) => {
+        console.error('Could not extend the Ashes Test series.', error);
+      });
+    }
   }, (error) => {
     console.error(`Realtime ${type} subscription failed.`, error);
   });

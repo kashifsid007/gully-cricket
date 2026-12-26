@@ -3,8 +3,10 @@ import assert from 'node:assert/strict';
 import { adjustInningsScore, captureInningsForUndo, getDeliveryCoverage, restoreInningsForUndo } from '../src/utils/deliveryHistory.js';
 import { canEnforceFollowOn, getFollowOnOrder, hasFollowOn } from '../src/utils/testInnings.js';
 
-test('any positive first-innings lead permits a follow-on choice', () => {
-  assert.equal(canEnforceFollowOn(82, 81), true);
+test('a first-innings lead of at least five permits a follow-on choice', () => {
+  assert.equal(canEnforceFollowOn(82, 78), false);
+  assert.equal(canEnforceFollowOn(82, 77), true);
+  assert.equal(canEnforceFollowOn(82, 70), true);
   assert.equal(canEnforceFollowOn(82, 82), false);
   assert.equal(canEnforceFollowOn(81, 82), false);
 });

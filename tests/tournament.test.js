@@ -2,6 +2,60 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createMatchStart, recordFixtureStart } from '../src/utils/matchDates.js';
 import { buildTournamentStats } from '../src/utils/tournamentStats.js';
+import { appendTournamentMatch, canDeleteTournamentMatch, extendAshesTestSeries, removeTournamentMatch } from '../src/utils/tournamentMigrations.js';
+
+test('Ashes Test series extends to five without altering existing fixture scores or links', () => {
+  const id = 'tournament_1798277826713';
+  const first = { id: `${id}_match_1`, name: 'Match 1', winner: 'team1', resultSummary: 'Won by 9 runs', appMatchId: 'scored-1' };
+  const second = { id: `${id}_match_2`, name: 'Match 2', winner: null };
+  const third = { id: `${id}_match_3`, name: 'Match 3', winner: null };
+  const other = { id: 'other', seriesTitle: 'Other Test series', format: 'test', matches: [first, second, third] };
+  const store = { activeTournamentId: id, tournaments: [
+    { id, seriesTitle: '3-Match Ashes Test Series', format: 'test', teams: { team1: { name: 'A' }, team2: { name: 'B' } }, matches: [first, second, third] },
+    other,
+  ] };
+  const migrated = extendAshesTestSeries(store);
+  assert.equal(migrated.tournaments[0].seriesTitle, '5-MATCH Ashes Test Series');
+  assert.equal(migrated.tournaments[0].ashesFiveMatchUpgradeDone, true);
+  assert.equal(migrated.tournaments[0].matches.length, 5);
+  assert.strictEqual(migrated.tournaments[0].matches[0], first);
+  assert.strictEqual(migrated.tournaments[0].matches[1], second);
+  assert.strictEqual(migrated.tournaments[0].matches[2], third);
+  assert.deepEqual(migrated.tournaments[0].matches.slice(3).map(match => match.id), [`${id}_match_4`, `${id}_match_5`]);
+  assert.strictEqual(migrated.tournaments[1], other);
+  assert.strictEqual(extendAshesTestSeries(migrated), migrated);
+  assert.equal(store.tournaments[0].matches.length, 3);
+});
+
+test('deleting an accidental fixture keeps scored matches and does not trigger the Ashes upgrade again', () => {
+  const id = 'tournament_1798277826713';
+  const played = { id: `${id}_match_1`, name: 'Match 1', appMatchId: 'score-1', startedAt: '2026-12-26T09:37:48.311Z' };
+  const unplayed = [2, 3, 4, 5].map(number => ({ id: `${id}_match_${number}`, name: `Match ${number}`, winner: null }));
+  const tournament = { id, seriesTitle: 'Ashes test series', format: 'test', ashesFiveMatchUpgradeDone: true,
+    matches: [played, ...unplayed] };
+  assert.equal(canDeleteTournamentMatch(tournament, played.id), false);
+  assert.equal(canDeleteTournamentMatch(tournament, unplayed[3].id), true);
+  const deleted = removeTournamentMatch(tournament, unplayed[3].id);
+  assert.equal(deleted.matches.length, 4);
+  assert.strictEqual(deleted.matches[0], played);
+  assert.strictEqual(extendAshesTestSeries({ tournaments: [deleted] }).tournaments[0], deleted);
+  assert.strictEqual(removeTournamentMatch(tournament, played.id), tournament);
+  assert.equal(canDeleteTournamentMatch(tournament, unplayed[0].id,
+    [{ matchSettings: { tournamentId: id, tournamentMatchId: unplayed[0].id } }]), false);
+  assert.equal(canDeleteTournamentMatch({ ...tournament, matches: [unplayed[0]] }, unplayed[0].id), false);
+});
+
+test('adding a fixture preserves existing results and uses the tournament format', () => {
+  const first = { id: 'cup_match_1', winner: 'team1', appMatchId: 'score-1' };
+  const tournament = { id: 'cup', format: 'limited', overs: 10,
+    teams: { team1: { name: 'A' }, team2: { name: 'B' } }, matches: [first] };
+  const updated = appendTournamentMatch(tournament);
+  assert.strictEqual(updated.matches[0], first);
+  assert.deepEqual(updated.matches[1], {
+    id: 'cup_match_2', name: 'Match 2', fixture: 'A vs B', format: '10 overs/side', winner: null, resultSummary: '',
+  });
+  assert.equal(tournament.matches.length, 1);
+});
 
 test('a start near UTC midnight records the correct local calendar date', () => {
   const start = createMatchStart('2026-12-12T20:30:00.000Z', 'Asia/Kolkata');

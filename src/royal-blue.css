@@ -39,8 +39,8 @@
 :root[data-theme="light"] :is(.card, .history-card, .player-card) { background: white; border: 1px solid var(--card-border); box-shadow: var(--shadow-sm); }
 :root[data-theme="light"] :is(.card, .history-card):hover { border-color: #beccef; box-shadow: var(--shadow-sm); }
 :root[data-theme="light"] :is(.btn, .keypad-btn, .format-card) { font-family: var(--font-body); letter-spacing: 0; }
-:root[data-theme="light"] :is(.btn-primary, .btn-accent, .tournament-fab) { background: var(--primary); color: white; box-shadow: none; text-shadow: none; border-radius: 12px; }
-:root[data-theme="light"] :is(.btn-primary, .btn-accent, .tournament-fab):hover { background: #1948bd; box-shadow: var(--shadow-sm); }
+:root[data-theme="light"] :is(.btn-primary, .btn-accent) { background: var(--primary); color: white; box-shadow: none; text-shadow: none; border-radius: 12px; }
+:root[data-theme="light"] :is(.btn-primary, .btn-accent):hover { background: #1948bd; box-shadow: var(--shadow-sm); }
 :root[data-theme="light"] .btn-secondary { background: white; color: var(--text-primary); border: 1px solid var(--card-border); box-shadow: none; }
 :root[data-theme="light"] .btn-secondary:hover { background: var(--soft-surface); border-color: #beccef; }
 :root[data-theme="light"] .btn-danger { background: var(--error); box-shadow: none; }

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { 
   Trophy, Calendar, Clock, Shield, AlertTriangle, Play, 
-  RotateCcw, CheckCircle2, UserCheck, Sparkles, Award, Plus, X, BarChart3
+  RotateCcw, CheckCircle2, UserCheck, Sparkles, Award, Plus, X, BarChart3, Trash2
 } from 'lucide-react';
 import { autoRegisterPlayer, getAllPlayers } from '../utils/playerDb';
 import {
@@ -13,6 +13,7 @@ import {
 } from '../utils/realtimeDb';
 import { buildTournamentStats } from '../utils/tournamentStats';
 import { determineMatchOutcome, isTeam1Winner, isTeam2Winner } from '../utils/matchOutcome';
+import { appendTournamentMatch, canDeleteTournamentMatch, removeTournamentMatch } from '../utils/tournamentMigrations';
 
 const INITIAL_TOURNAMENT_DATA = {
   id: 't10-championship-2026',
@@ -180,7 +181,7 @@ export default function TournamentTab({ onStartTournamentMatch }) {
   const allDbPlayers = getAllPlayers();
 
   const handleMatchCountChange = (newCount) => {
-    setNewTournament(prev => ({ ...prev, matchCount: Math.max(1, Math.min(20, Number(newCount) || 1)) }));
+    setNewTournament(prev => ({ ...prev, matchCount: newCount }));
   };
 
   const handleAddExistingPlayer = (teamKey, playerName) => {
@@ -268,6 +269,12 @@ export default function TournamentTab({ onStartTournamentMatch }) {
     saveTournamentData(nextStore);
   };
 
+  const handleDeleteMatch = (match) => {
+    if (!canDeleteTournamentMatch(data, match.id, appMatches)) return;
+    if (!window.confirm(`Delete ${match.name} from ${data.seriesTitle}? This cannot be undone.`)) return;
+    updateData(tournament => removeTournamentMatch(tournament, match.id, appMatches));
+  };
+
   const updateSquad = (teamKey, updater) => {
     updateData(prev => {
       const team = prev.teams[teamKey];
@@ -324,7 +331,11 @@ export default function TournamentTab({ onStartTournamentMatch }) {
 
     const id = `tournament_${Date.now()}`;
     const isTest = newTournament.format === 'test';
-    const matchCount = Math.max(1, Number(newTournament.matchCount) || 1);
+    const matchCount = Number(newTournament.matchCount);
+    if (!Number.isInteger(matchCount) || matchCount < 1 || matchCount > 20) {
+      window.alert('Enter a number of matches from 1 to 20.');
+      return;
+    }
 
     const tournament = {
       id,
@@ -534,8 +545,8 @@ export default function TournamentTab({ onStartTournamentMatch }) {
             ))}
           </select>
         </div>
-        <button className="btn btn-primary" onClick={() => setShowCreateTournament(true)}>
-          <Plus size={16} /> New Tournament
+        <button type="button" className="btn btn-primary tournament-manager-create" onClick={() => setShowCreateTournament(true)}>
+          <Plus size={16} /> Add Tournament
         </button>
       </div>
 
@@ -738,7 +749,7 @@ export default function TournamentTab({ onStartTournamentMatch }) {
       </>
       )}
 
-      {/* Official 3-Match Timetable & Fixture */}
+      {/* Tournament fixtures */}
       {activeSection === 'fixtures' && (
       <>
       <div className="section-title-wrap" style={{ marginTop: '16px' }}>
@@ -746,6 +757,10 @@ export default function TournamentTab({ onStartTournamentMatch }) {
           <Calendar size={18} color="var(--primary)" />
           OFFICIAL {resolvedMatches.length}-MATCH SERIES SCHEDULE
         </h2>
+        <button type="button" className="btn btn-primary tournament-add-match" disabled={(data.matches || []).length >= 20}
+          onClick={() => updateData(appendTournamentMatch)}>
+          <Plus size={16} aria-hidden="true" /> Add Match
+        </button>
       </div>
 
       <div className="fixtures-container">
@@ -875,6 +890,7 @@ export default function TournamentTab({ onStartTournamentMatch }) {
                 {/* Direct Match Launch Option */}
                 {onStartTournamentMatch && (
                   <button 
+                    type="button"
                     className="btn-launch-match"
                     onClick={() => onStartTournamentMatch({
                       matchNumber: m.id,
@@ -889,6 +905,13 @@ export default function TournamentTab({ onStartTournamentMatch }) {
                     <Play size={14} /> {isCompleted ? 'View' : scoredMatch ? 'Resume' : 'Start'} {m.name} ({data.format === 'test' ? 'Test' : `${data.overs} Overs`})
                   </button>
                 )}
+                <button type="button" className="fixture-delete-match"
+                  disabled={!canDeleteTournamentMatch(data, m.id, appMatches)}
+                  title={canDeleteTournamentMatch(data, m.id, appMatches) ? `Delete ${m.name}` : 'Only an unplayed match can be deleted; keep at least one match'}
+                  aria-label={`Delete ${m.name}`}
+                  onClick={() => handleDeleteMatch(m)}>
+                  <Trash2 size={15} aria-hidden="true" /> Delete Match
+                </button>
               </div>
             </div>
           );
@@ -1039,8 +1062,8 @@ export default function TournamentTab({ onStartTournamentMatch }) {
                   </div>
                 )}
                 <div className="form-group">
-                  <label className="form-label">Matches</label>
-                  <input className="form-input" type="number" min="1" max="20" required
+                  <label className="form-label" htmlFor="tournament-match-count">Matches</label>
+                  <input id="tournament-match-count" className="form-input" type="number" inputMode="numeric" min="1" max="20" step="1" required
                     value={newTournament.matchCount}
                     onChange={(event) => handleMatchCountChange(event.target.value)} />
                 </div>

@@ -2079,28 +2079,6 @@ h1, h2, h3, h4 {
   text-align: center;
 }
 
-.tournament-fab {
-  position: fixed;
-  /* Keep the action inside the 480px app shell instead of the browser edge. */
-  right: calc(max(0px, (100vw - 480px) / 2) + 14px);
-  bottom: calc(76px + env(safe-area-inset-bottom, 0px));
-  z-index: 80;
-  width: 52px;
-  height: 52px;
-  display: grid;
-  place-items: center;
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  border-radius: 50%;
-  background: linear-gradient(135deg, #00e5ff, #00c878);
-  color: #031128;
-  box-shadow: 0 10px 28px rgba(0, 229, 255, 0.42);
-  cursor: pointer;
-}
-
-.tournament-fab:active {
-  transform: scale(0.94);
-}
-
 .tournament-create-modal {
   width: min(94vw, 620px);
   max-height: 90vh;
@@ -3699,13 +3677,6 @@ h1, h2, h3, h4 {
   color: rgba(16, 42, 56, 0.28);
 }
 
-:root[data-theme="light"] .tournament-fab {
-  background: linear-gradient(135deg, #08798a, #0f9b78);
-  color: #ffffff;
-  border-color: rgba(0, 99, 112, 0.25);
-  box-shadow: 0 8px 20px rgba(8, 121, 138, 0.24);
-}
-
 :root[data-theme="light"] .sync-status-pill.online {
   background: #e7f7f0;
   color: #117752;
@@ -4538,12 +4509,6 @@ h1, h2, h3, h4 {
   border: 1px solid rgba(94, 200, 248, 0.25) !important;
   border-radius: 20px !important;
   color: #ffffff !important;
-}
-
-:root[data-theme="sky"] .tournament-fab {
-  background: linear-gradient(135deg, #60cbf9 0%, #38bdf8 100%) !important;
-  color: #091120 !important;
-  box-shadow: 0 6px 20px rgba(56, 189, 248, 0.4) !important;
 }
 
 :root[data-theme="sky"] .player-directory-card {

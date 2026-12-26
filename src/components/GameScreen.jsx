@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { Undo, ArrowRight, Share2, Moon, ListOrdered } from 'lucide-react';
+import { Undo, ArrowRight, Share2, Moon, ListOrdered, ClipboardList } from 'lucide-react';
 import BroadcastScorecard from './BroadcastScorecard';
 import ShareModal from './ShareModal';
 import BallByBallDialog from './BallByBallDialog';
+import LiveScorecardDialog from './LiveScorecardDialog';
 import { autoRegisterPlayer } from '../utils/playerDb';
 import { getTeamSquad } from '../utils/squadDb';
 import { hasFollowOn } from '../utils/testInnings';
@@ -65,6 +66,7 @@ export default function GameScreen({
   // Share Modal State
   const [showShareModal, setShowShareModal] = useState(false);
   const [showDeliveryHistory, setShowDeliveryHistory] = useState(false);
+  const [showLiveScorecard, setShowLiveScorecard] = useState(false);
   const [penalty, setPenalty] = useState(null);
   const [penaltyError, setPenaltyError] = useState('');
 
@@ -308,6 +310,9 @@ export default function GameScreen({
         </span>
 
         <div className="game-header-actions" style={{ display: 'flex', gap: '6px' }}>
+          <button type="button" className="btn btn-secondary game-history-button" onClick={() => setShowLiveScorecard(true)} aria-haspopup="dialog">
+            <ClipboardList size={15} aria-hidden="true" /> Scorecard
+          </button>
           <button type="button" className="btn btn-secondary game-history-button" onClick={() => setShowDeliveryHistory(true)} aria-haspopup="dialog">
             <ListOrdered size={15} aria-hidden="true" /> Ball-by-ball
           </button>
@@ -332,6 +337,7 @@ export default function GameScreen({
       </div>
 
       {showDeliveryHistory && <BallByBallDialog inningsList={inningsList} currentInningsIndex={currentInningsIndex} onClose={() => setShowDeliveryHistory(false)} />}
+      {showLiveScorecard && <LiveScorecardDialog inningsList={inningsList} currentInningsIndex={currentInningsIndex} onClose={() => setShowLiveScorecard(false)} />}
 
       {/* Broadcast TV Style Scorecard Header */}
       <BroadcastScorecard

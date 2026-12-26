@@ -8,4 +8,4 @@ export const hasFollowOn = (innings) => Boolean(
   innings[1]?.team && innings[2]?.team === innings[1].team,
 );
 export const canEnforceFollowOn = (firstInningsRuns, secondInningsRuns) =>
-  Number(firstInningsRuns) > Number(secondInningsRuns);
+  Number(firstInningsRuns) - Number(secondInningsRuns) >= 5;
