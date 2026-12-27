@@ -20,6 +20,7 @@ export default function BroadcastScorecard({
   nonStrikerStats = null,
   bowlerName = '',
   bowlerStats = null,
+  playerHighlight = null,
   onRenameClick = null,
   onSwapBatsmen = null,
 }) {
@@ -37,9 +38,12 @@ export default function BroadcastScorecard({
     { name: strikerName, role: 'striker', stats: strikerStats },
     { name: nonStrikerName, role: 'nonStriker', stats: nonStrikerStats },
   ].filter(player => player.name);
+  const highlight = playerHighlight?.inningsIndex === inningsIndex ? playerHighlight : null;
+  const highlightedBatter = highlight?.role === 'batter' ? highlight : null;
+  const highlightedBowler = highlight?.role === 'bowler' ? highlight : null;
 
   return (
-    <section className="match-scorecard" aria-label="Live scorecard">
+    <section className="match-scorecard" aria-label={completed ? 'Final scorecard' : 'Live scorecard'}>
       <div className="match-heading">
         <h1>{teamName} <span>vs</span> {opponentName || 'Opposition'}</h1>
         <span className={`score-live-badge ${completed ? 'is-complete' : ''}`}><span aria-hidden="true" />{completed ? 'FINAL' : stumpsStatus ? 'STUMPS' : 'LIVE'}</span>
@@ -47,7 +51,7 @@ export default function BroadcastScorecard({
       <div className="score-hero">
         <div className="score-total">
           <span className="score-team-label">{teamName} · Batting</span>
-          <strong aria-label={`${runs} runs for ${wickets} wickets`}>{runs}/{wickets}</strong>
+          <strong key={`${runs}-${wickets}`} className="score-value-update" aria-label={`${runs} runs for ${wickets} wickets`}>{runs}/{wickets}</strong>
         </div>
         <div className="score-context" aria-label="Innings highlights">
           {!battingPair.length && <span className="score-context-kicker">{isTest ? 'TEST' : 'MATCH'} · INNINGS {inningsIndex + 1}</span>}
@@ -55,7 +59,11 @@ export default function BroadcastScorecard({
             <div className="score-batter-line" key={player.role} aria-label={`${player.role === 'striker' ? 'Striker' : 'Non-striker'} ${player.name}`}>
               <i className={`score-strike-triangle ${player.role === 'nonStriker' ? 'is-non-striker' : ''}`} aria-hidden="true" />
               <div className="score-batter-details">
-                <strong>{player.name}</strong>
+                <strong key={highlightedBatter?.name === player.name ? highlightedBatter.id : player.name}
+                  className={highlightedBatter?.name === player.name ? `score-player-highlight ${highlightedBatter.type.toLowerCase()}` : ''}
+                  aria-label={highlightedBatter?.name === player.name ? `${player.name}: ${highlightedBatter.type.toLowerCase()}` : undefined}>
+                  {highlightedBatter?.name === player.name ? highlightedBatter.type : player.name}
+                </strong>
                 {onRenameClick && <button type="button" className="score-batter-edit" onClick={() => onRenameClick(player.role, player.name)} aria-label={`Rename ${player.role === 'striker' ? 'striker' : 'non-striker'} ${player.name}`} title={`Rename ${player.name}`}><Edit2 size={10} aria-hidden="true" /></button>}
                 <b>{player.stats?.runs || 0} ({player.stats?.balls || 0})</b>
               </div>
@@ -67,7 +75,11 @@ export default function BroadcastScorecard({
           {bowlerName ? <div className="score-batter-line score-bowler-line" aria-label={`Bowler ${bowlerName}`}>
             <i className="score-bowler-dot" aria-hidden="true" />
             <div className="score-batter-details">
-              <strong>{bowlerName}</strong>
+              <strong key={highlightedBowler?.name === bowlerName ? highlightedBowler.id : bowlerName}
+                className={highlightedBowler?.name === bowlerName ? `score-player-highlight ${highlightedBowler.type.toLowerCase()}` : ''}
+                aria-label={highlightedBowler?.name === bowlerName ? `${bowlerName}: wicket` : undefined}>
+                {highlightedBowler?.name === bowlerName ? highlightedBowler.type : bowlerName}
+              </strong>
               {onRenameClick && <button type="button" className="score-batter-edit" onClick={() => onRenameClick('bowler', bowlerName)} aria-label={`Rename bowler ${bowlerName}`} title={`Rename ${bowlerName}`}><Edit2 size={10} aria-hidden="true" /></button>}
               <b>{bowlerStats?.wickets || 0}/{bowlerStats?.runs || 0}</b>
             </div>

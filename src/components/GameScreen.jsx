@@ -4,6 +4,7 @@ import BroadcastScorecard from './BroadcastScorecard';
 import ShareModal from './ShareModal';
 import BallByBallDialog from './BallByBallDialog';
 import LiveScorecardDialog from './LiveScorecardDialog';
+import TestSummaryDialog from './TestSummaryDialog';
 import { autoRegisterPlayer } from '../utils/playerDb';
 import { getTeamSquad } from '../utils/squadDb';
 import { hasFollowOn } from '../utils/testInnings';
@@ -15,6 +16,7 @@ export default function GameScreen({
   strikerName,
   nonStrikerName,
   bowlerName,
+  playerHighlight,
   onBallScored,
   onUndo,
   onScoreAdjustment,
@@ -67,6 +69,7 @@ export default function GameScreen({
   const [showShareModal, setShowShareModal] = useState(false);
   const [showDeliveryHistory, setShowDeliveryHistory] = useState(false);
   const [showLiveScorecard, setShowLiveScorecard] = useState(false);
+  const [showTestSummary, setShowTestSummary] = useState(false);
   const [penalty, setPenalty] = useState(null);
   const [penaltyError, setPenaltyError] = useState('');
 
@@ -75,9 +78,6 @@ export default function GameScreen({
   const [renameType, setRenameType] = useState('striker'); // striker, nonStriker, bowler
   const [renameOldName, setRenameOldName] = useState('');
   const [renameNewName, setRenameNewName] = useState('');
-
-  // Animation Splash Screen State
-  const [activeAnimation, setActiveAnimation] = useState(null); // 'FOUR', 'SIX', 'WICKET', null
 
   // Test Match Day Stumps state
   const [stumpsStatus, setStumpsStatus] = useState(null);
@@ -228,8 +228,6 @@ export default function GameScreen({
     setWicketType('bowled');
     setWhoIsOut('striker');
 
-    setActiveAnimation('WICKET');
-    setTimeout(() => setActiveAnimation(null), 1800);
   };
 
   // Bowler change handler
@@ -250,14 +248,6 @@ export default function GameScreen({
 
   // Basic run scorer handler
   const handleScoring = (runs) => {
-    if (runs === 4) {
-      setActiveAnimation('FOUR');
-      setTimeout(() => setActiveAnimation(null), 1800);
-    } else if (runs === 6) {
-      setActiveAnimation('SIX');
-      setTimeout(() => setActiveAnimation(null), 1800);
-    }
-    
     onBallScored({ type: 'runs', value: runs });
   };
 
@@ -313,6 +303,9 @@ export default function GameScreen({
           <button type="button" className="btn btn-secondary game-history-button" onClick={() => setShowLiveScorecard(true)} aria-haspopup="dialog">
             <ClipboardList size={15} aria-hidden="true" /> Scorecard
           </button>
+          {isTest && <button type="button" className="btn btn-secondary game-history-button" onClick={() => setShowTestSummary(true)} aria-haspopup="dialog">
+            <ClipboardList size={15} aria-hidden="true" /> Summary scorecard
+          </button>}
           <button type="button" className="btn btn-secondary game-history-button" onClick={() => setShowDeliveryHistory(true)} aria-haspopup="dialog">
             <ListOrdered size={15} aria-hidden="true" /> Ball-by-ball
           </button>
@@ -338,6 +331,7 @@ export default function GameScreen({
 
       {showDeliveryHistory && <BallByBallDialog inningsList={inningsList} currentInningsIndex={currentInningsIndex} onClose={() => setShowDeliveryHistory(false)} />}
       {showLiveScorecard && <LiveScorecardDialog inningsList={inningsList} currentInningsIndex={currentInningsIndex} onClose={() => setShowLiveScorecard(false)} />}
+      {showTestSummary && <TestSummaryDialog inningsList={inningsList} teamNames={[matchSettings?.team1, matchSettings?.team2]} currentInningsIndex={currentInningsIndex} onClose={() => setShowTestSummary(false)} />}
 
       {/* Broadcast TV Style Scorecard Header */}
       <BroadcastScorecard
@@ -358,6 +352,7 @@ export default function GameScreen({
         nonStrikerStats={nonStrikerStats}
         bowlerName={bowlerName}
         bowlerStats={bowlerStats}
+        playerHighlight={playerHighlight}
         onRenameClick={handleRenameClick}
         onSwapBatsmen={onSwapBatsmen}
       />

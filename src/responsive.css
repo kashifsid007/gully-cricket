@@ -96,8 +96,32 @@ button { overflow-wrap: anywhere; }
 .game-header-actions .btn { width: auto; min-height: 40px; }
 :root[data-theme="light"] .game-history-button { padding: 8px 10px; font-size: 0.75rem; }
 .match-review-tabs { display: flex; gap: 6px; background: var(--soft-surface); padding: 5px; margin: 10px 0 18px; border-radius: 12px; }
-.match-review-tabs button { flex: 1; min-height: 44px; border: 0; border-radius: 8px; padding: 10px; background: transparent; color: var(--text-secondary); font-weight: 700; cursor: pointer; }
+.match-review-tabs button { flex: 1; min-width: 0; min-height: 44px; border: 0; border-radius: 8px; padding: 10px; background: transparent; color: var(--text-secondary); font-weight: 700; cursor: pointer; }
+@media (max-width: 480px) { .match-review-tabs button { padding: 8px 4px; font-size: .75rem; } }
 .match-review-tabs button[aria-pressed="true"] { background: var(--primary); color: white; }
+.test-totals-scorecard { width: 100%; margin: 12px 0 20px; }
+.test-totals-intro { margin: 0 0 14px; color: var(--text-secondary); font-size: .82rem; }
+.test-totals-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.test-totals-team { display: flex; flex-direction: column; min-width: 0; padding: 18px; border: 1px solid var(--card-border); border-radius: 14px; background: var(--card-bg); animation: match-content-in .45s ease-out both; }
+.test-totals-team:nth-child(2) { animation-delay: .08s; }
+.test-totals-name { color: var(--text-secondary); font: 700 .84rem var(--font-title); overflow-wrap: anywhere; }
+.test-totals-score { margin-top: 8px; color: var(--primary); font: 800 clamp(2rem, 8vw, 3.1rem) var(--font-title); line-height: 1.1; font-variant-numeric: tabular-nums; }
+.test-totals-caption { margin-top: 4px; color: var(--text-secondary); font-size: .78rem; }
+.test-totals-innings { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--divider); }
+.test-totals-innings span { padding: 6px 8px; border-radius: 8px; background: var(--soft-surface); color: var(--text-primary); font-size: .72rem; }
+.test-summary-dialog .delivery-dialog-shell { height: auto; max-height: calc(100dvh - 26px); }
+.test-player-team { margin-top: 22px; }
+.test-player-team h3 { margin: 0 0 12px; padding-left: 10px; border-left: 3px solid var(--primary); color: var(--text-primary); font-size: 1rem; overflow-wrap: anywhere; }
+.test-player-team h4 { margin: 16px 0 8px; color: var(--text-secondary); font-size: .8rem; text-transform: uppercase; }
+.test-player-table-wrap { margin: 0; border: 1px solid var(--card-border); border-radius: 12px; background: var(--card-bg); }
+.test-player-table { min-width: 530px; }
+.test-player-table th, .test-player-table td { padding: 10px 8px; }
+.test-player-table td:first-child { min-width: 150px; }
+.test-player-table td:first-child strong { display: block; color: var(--text-primary); }
+.test-player-table td:first-child small { display: block; margin-top: 4px; color: var(--text-secondary); font-size: .67rem; line-height: 1.4; }
+.test-player-empty { color: var(--text-muted); text-align: center; }
+@media (max-width: 480px) { .test-totals-grid { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .test-totals-team { animation: none; } }
 .delivery-history { width: 100%; min-width: 0; }
 .delivery-history-help, .delivery-history-count { color: var(--text-secondary); font-size: 0.76rem; line-height: 1.6; margin-bottom: 14px; }
 .delivery-history-controls { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 10px; margin-bottom: 16px; }

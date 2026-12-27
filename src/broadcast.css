@@ -66,6 +66,12 @@
 :root[data-theme="broadcast"] .score-bowler-dot { flex-shrink: 0; width: 9px; height: 9px; border: 2px solid #b4f47a; border-radius: 50%; }
 :root[data-theme="broadcast"] .score-batter-details { display: flex; align-items: center; gap: 4px; width: 100%; min-width: 0; }
 :root[data-theme="broadcast"] .score-batter-details strong { flex: 0 1 auto; min-width: 0; color: #fff; font-size: 1.03rem; font-weight: 700; overflow-wrap: anywhere; }
+:root[data-theme="broadcast"] .score-player-highlight { --event-color: var(--primary); display: inline-block; border-radius: 4px; animation: player-name-flash 1.8s ease-out both; }
+:root[data-theme="broadcast"] .score-player-highlight.six { --event-color: var(--secondary); }
+:root[data-theme="broadcast"] .score-player-highlight.wicket { --event-color: var(--error); }
+:root[data-theme="broadcast"] .score-batter-details strong.score-player-highlight { color: var(--event-color); }
+@keyframes player-name-flash { 0% { transform: scale(.94); color: #fff; text-shadow: none; } 20% { transform: scale(1.08); color: var(--event-color); text-shadow: 0 0 12px var(--event-color); } 65% { color: var(--event-color); text-shadow: 0 0 6px var(--event-color); } 100% { transform: scale(1); color: #fff; text-shadow: none; } }
+@media (prefers-reduced-motion: reduce) { :root[data-theme="broadcast"] .score-player-highlight { animation: none; } }
 :root[data-theme="broadcast"] .score-batter-details b { margin-left: auto; flex-shrink: 0; color: #25dc88; font-size: 1.05rem; }
 :root[data-theme="broadcast"] .score-batter-edit { display: inline-grid; place-items: center; flex-shrink: 0; width: 22px; height: 22px; padding: 0; border: 1px solid #668174; border-radius: 4px; background: #30483b; color: #b4f47a; cursor: pointer; }
 :root[data-theme="broadcast"] .score-batter-edit:hover, :root[data-theme="broadcast"] .score-batter-edit:focus-visible { background: #376b4d; color: #fff; }

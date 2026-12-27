@@ -3,6 +3,7 @@ import { Trophy, RefreshCw, Calendar, Share2, X } from 'lucide-react';
 import BroadcastScorecard from './BroadcastScorecard';
 import ShareModal from './ShareModal';
 import BallByBallHistory from './BallByBallHistory';
+import TestSummaryScorecard from './TestSummaryScorecard';
 import { hasFollowOn } from '../utils/testInnings';
 import { autoRegisterPlayer, getPlayerByName, getPlayerInitials } from '../utils/playerDb';
 
@@ -14,8 +15,8 @@ export default function SummaryScreen({
   onGoToHistory,
   onUndoResult,
   onRenameInningsBatter,
+  playerHighlight,
 }) {
-  const [activeTab, setActiveTab] = useState(0);
   const [showShareModal, setShowShareModal] = useState(false);
   const [reviewView, setReviewView] = useState('scorecard');
   const [renameTarget, setRenameTarget] = useState(null);
@@ -149,8 +150,6 @@ export default function SummaryScreen({
   const renderInningsDetails = (innings, index) => {
     const batsmen = Object.entries(innings?.batsmen || {});
     const bowlers = Object.entries(innings?.bowlers || {});
-    const totalBalls = innings?.balls || 0;
-    const oversStr = `${Math.floor(totalBalls / 6)}.${totalBalls % 6}`;
     const extras = innings?.extras || { wide: 0, noBall: 0, bye: 0, legBye: 0 };
 
     return (
@@ -173,6 +172,7 @@ export default function SummaryScreen({
           nonStrikerStats={innings.batsmen?.[innings.nonStrikerName]}
           bowlerName={innings.bowlerName}
           bowlerStats={innings.bowlers?.[innings.bowlerName]}
+          playerHighlight={playerHighlight}
           onRenameClick={onRenameInningsBatter ? (role, oldName) => {
             setRenameTarget({ role, oldName, inningsIndex: inningsList.indexOf(innings) });
             setRenameName(oldName);
@@ -297,12 +297,17 @@ export default function SummaryScreen({
             </tbody>
           </table>
         </div>
+        {innings.fallOfWickets?.length > 0 && <div className="summary-fall-of-wickets">
+          <h4>Fall of wickets</h4>
+          <p>{innings.fallOfWickets.map(wicket => `${wicket.wickets}-${wicket.score} (${wicket.overs} ov)`).join(' · ')}</p>
+        </div>}
       </div>
     );
   };
 
-  const activeInningsList = inningsList.filter((inn, idx) => inn.runs > 0 || inn.balls > 0 || inn.declared || inn.wickets > 0 || inn.deliveries?.length || idx === 0);
-  const currentDisplayedInnings = activeInningsList[activeTab] || inningsList[0];
+  const activeInningsList = inningsList.map((inn, index) => ({ inn, index })).filter(({ inn, index }) => inn.runs > 0 || inn.balls > 0 || inn.declared || inn.allOutForce || inn.wickets > 0 || inn.deliveries?.length || index === 0);
+  const currentDisplayedInnings = activeInningsList.at(-1)?.inn || inningsList[0];
+  const currentDisplayedIndex = activeInningsList.at(-1)?.index || 0;
 
   return (
     <div className="summary-screen-container">
@@ -330,26 +335,17 @@ export default function SummaryScreen({
       {/* Scorecard Tabs */}
       <div className="match-review-tabs" role="group" aria-label="Match review">
         <button type="button" aria-pressed={reviewView === 'scorecard'} onClick={() => setReviewView('scorecard')}>Scorecard</button>
+        {matchSettings?.format === 'test' && <button type="button" aria-pressed={reviewView === 'totals'} onClick={() => setReviewView('totals')}>Summary scorecard</button>}
         <button type="button" aria-pressed={reviewView === 'deliveries'} onClick={() => setReviewView('deliveries')}>Ball-by-ball</button>
       </div>
-      {reviewView === 'deliveries' ? <BallByBallHistory inningsList={inningsList} initialInningsIndex={inningsList.indexOf(currentDisplayedInnings)} /> : <div>
-        <div className="tabs-header" style={{ marginBottom: '12px' }}>
-          {activeInningsList.map((inn, idx) => (
-            <button
-              key={idx}
-              className={`tab-btn ${activeTab === idx ? 'active' : ''}`}
-              onClick={() => setActiveTab(idx)}
-            >
-              Inn {idx + 1}
-              <span className="summary-innings-team" title={inn.team}>
-                {inn.team}
-              </span>
-            </button>
-          ))}
-        </div>
-
-        {/* Display scorecard for active tab */}
-        {currentDisplayedInnings && renderInningsDetails(currentDisplayedInnings, activeTab)}
+      {reviewView === 'deliveries' ? <BallByBallHistory inningsList={inningsList} initialInningsIndex={currentDisplayedIndex} />
+        : reviewView === 'totals' && matchSettings?.format === 'test' ? <TestSummaryScorecard inningsList={inningsList} teamNames={[matchSettings?.team1, matchSettings?.team2]} /> : <div>
+        {activeInningsList.map(({ inn, index }) => (
+          <section className="summary-innings-section" key={index} aria-label={`Innings ${index + 1}: ${inn.team}`}>
+            <h3 className="summary-innings-heading">Innings {index + 1} · {inn.team}</h3>
+            {renderInningsDetails(inn, index)}
+          </section>
+        ))}
       </div>}
 
       {/* Action buttons */}
@@ -386,7 +382,7 @@ export default function SummaryScreen({
         stumpsStatus={null}
         resultText={getMatchResult()}
         inningsList={inningsList}
-        currentInningsIndex={activeTab}
+        currentInningsIndex={currentDisplayedIndex}
       />
     </div>
   );

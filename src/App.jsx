@@ -20,6 +20,7 @@ import {
 import { determineMatchOutcome } from './utils/matchOutcome';
 import { adjustInningsScore, captureInningsForUndo, createDeliveryRecord, restoreDeliveryHistory, restoreInningsForUndo } from './utils/deliveryHistory';
 import { canEnforceFollowOn, getFollowOnOrder, hasFollowOn } from './utils/testInnings';
+import { isMatchComplete } from './utils/matchCompletion';
 
 // Deep cloning helper
 const cloneState = (stateObj) => JSON.parse(JSON.stringify(stateObj));
@@ -83,6 +84,21 @@ export default function App() {
   
   // History stack for Undo
   const [history, setHistory] = useState([]);
+  const [playerHighlight, setPlayerHighlight] = useState(null);
+  const highlightId = useRef(0);
+  const matchComplete = isMatchComplete(inningsList, matchSettings);
+  const visibleScreen = matchComplete && (screen === 'GAME' || screen === 'STRIKER_SETUP') ? 'SUMMARY' : screen;
+
+  useEffect(() => {
+    if (!playerHighlight) return;
+    const timeout = window.setTimeout(() => setPlayerHighlight(null), 1800);
+    return () => window.clearTimeout(timeout);
+  }, [playerHighlight]);
+
+  const highlightPlayer = (type, playerName, role = 'batter') => {
+    highlightId.current += 1;
+    setPlayerHighlight({ type, name: playerName, role, inningsIndex: currentInningsIndex, id: highlightId.current });
+  };
 
   // Active match ID for history
   const [currentMatchId, setCurrentMatchId] = useState(null);
@@ -227,7 +243,7 @@ export default function App() {
       return;
     }
 
-    if (currentMatchId && screen !== 'SETUP' && screen !== 'HISTORY') {
+    if (currentMatchId && visibleScreen !== 'SETUP' && visibleScreen !== 'HISTORY') {
       const matchData = {
         id: currentMatchId,
         matchSettings,
@@ -239,13 +255,13 @@ export default function App() {
         bowlerName,
         stumpsStatus,
         history,
-        screen,
-        status: screen === 'SUMMARY' ? 'Completed' : (stumpsStatus || 'Incomplete')
+        screen: visibleScreen,
+        status: matchComplete ? 'Completed' : (stumpsStatus || 'Incomplete')
       };
       upsertMatch(matchData);
 
       // Auto-update tournament series result when match completes
-      if (screen === 'SUMMARY' && matchSettings?.competitionType === 'tournament' && matchSettings?.tournamentId && matchSettings?.tournamentMatchId) {
+      if (matchComplete && matchSettings?.competitionType === 'tournament' && matchSettings?.tournamentId && matchSettings?.tournamentMatchId) {
         const outcome = determineMatchOutcome(inningsList, matchSettings, toss);
         if (outcome.winner) {
           updateTournamentMatchResult(
@@ -257,7 +273,7 @@ export default function App() {
         }
       }
     }
-  }, [currentMatchId, screen, inningsList, currentInningsIndex, strikerName, nonStrikerName, bowlerName, stumpsStatus, history, matchSettings, toss]);
+  }, [currentMatchId, visibleScreen, matchComplete, inningsList, currentInningsIndex, strikerName, nonStrikerName, bowlerName, stumpsStatus, history, matchSettings, toss]);
 
   // Save currentState to history
   const pushHistory = (currentList, currentIndex, striker, nonStriker, bowler, actionType = null) => {
@@ -374,6 +390,7 @@ export default function App() {
     const temp = strikerName;
     setStrikerName(nonStrikerName);
     setNonStrikerName(temp);
+    highlightPlayer('STRIKE', nonStrikerName);
   };
 
   // Rename a player mid-game
@@ -594,6 +611,11 @@ export default function App() {
     setBowlerName(nextBowler);
     setInningsList(updatedInningsList);
 
+    if (action.type === 'runs' && action.value === 4) highlightPlayer('FOUR', strikerName);
+    else if (action.type === 'runs' && action.value === 6) highlightPlayer('SIX', strikerName);
+    else if (action.type === 'wicket') highlightPlayer('WICKET', bowlerName, 'bowler');
+    else if (nextStriker !== strikerName) highlightPlayer('STRIKE', nextStriker);
+
     checkInningsAndMatchStatus(updatedInningsList, currentInningsIndex, nextStriker, nextNonStriker, nextBowler);
   };
 
@@ -621,6 +643,7 @@ export default function App() {
   // State undo pop action
   const handleUndo = () => {
     if (history.length === 0) return;
+    setPlayerHighlight(null);
     const previousState = history[history.length - 1];
     
     const priorHistory = history.slice(0, -1);
@@ -630,7 +653,7 @@ export default function App() {
     setNonStrikerName(previousState.nonStrikerName);
     setBowlerName(previousState.bowlerName);
     setHistory(priorHistory);
-    if (screen === 'SUMMARY') {
+    if (visibleScreen === 'SUMMARY') {
       if (matchSettings?.tournamentId && matchSettings.tournamentMatchId != null) {
         updateTournamentMatchResult(matchSettings.tournamentId, matchSettings.tournamentMatchId, null);
       }
@@ -785,6 +808,7 @@ export default function App() {
 
   // Reset Match State
   const handleResetMatch = () => {
+    setPlayerHighlight(null);
     navigateTo('scorecard', 'SETUP');
     setMatchSettings(null);
     setToss(null);
@@ -926,7 +950,7 @@ export default function App() {
     <div className="app-container">
       <header className="app-toolbar">
         <div className="app-brand-mark" aria-label="Gully Cricket">
-          <span className="app-brand-ball" aria-hidden="true" />
+          <img className="app-brand-logo" src="/favicon.svg" alt="" aria-hidden="true" />
           <span>Gully Cricket</span>
         </div>
       </header>
@@ -951,7 +975,7 @@ export default function App() {
               />
             )}
             
-            {screen === 'STRIKER_SETUP' && (
+            {visibleScreen === 'STRIKER_SETUP' && (
               <StrikerSetupScreen 
                 battingTeam={inningsList[currentInningsIndex]?.team || (currentInningsIndex % 2 === 0 ? (toss?.battingFirst || matchSettings?.team1) : (toss?.bowlingFirst || matchSettings?.team2))} 
                 bowlingTeam={inningsList[currentInningsIndex]?.bowlingTeam || (currentInningsIndex % 2 === 0 ? (toss?.bowlingFirst || matchSettings?.team2) : (toss?.battingFirst || matchSettings?.team1))} 
@@ -961,7 +985,7 @@ export default function App() {
               />
             )}
             
-            {screen === 'GAME' && (
+            {visibleScreen === 'GAME' && (
               <GameScreen
                 matchSettings={matchSettings}
                 toss={toss}
@@ -970,6 +994,7 @@ export default function App() {
                 strikerName={strikerName}
                 nonStrikerName={nonStrikerName}
                 bowlerName={bowlerName}
+                playerHighlight={playerHighlight}
                 onBallScored={handleBallScored}
                 onUndo={handleUndo}
                 onScoreAdjustment={handleScoreAdjustment}
@@ -983,7 +1008,7 @@ export default function App() {
               />
             )}
             
-            {screen === 'SUMMARY' && (
+            {visibleScreen === 'SUMMARY' && (
               <SummaryScreen
                 inningsList={inningsList}
                 matchSettings={matchSettings}
@@ -992,6 +1017,7 @@ export default function App() {
                 onGoToHistory={() => navigateTo('history', 'SUMMARY')}
                 onUndoResult={history.length > 0 ? handleUndo : undefined}
                 onRenameInningsBatter={handleRenamePlayer}
+                playerHighlight={playerHighlight}
               />
             )}
           </>

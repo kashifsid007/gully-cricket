@@ -33,8 +33,7 @@
 :root[data-theme="light"] .app-container { border: 1px solid var(--divider); box-shadow: var(--shadow-lg); }
 :root[data-theme="light"] .app-toolbar { min-height: 62px; padding: 16px 20px; border-color: var(--divider); box-shadow: none; }
 :root[data-theme="light"] .app-brand-mark { font-size: 1.15rem; letter-spacing: -0.035em; gap: 10px; }
-:root[data-theme="light"] .app-brand-ball { width: 27px; height: 27px; background: var(--primary); box-shadow: none; }
-:root[data-theme="light"] .app-brand-ball::after { inset: 3px 10px; border-left: 2px dashed white; }
+:root[data-theme="light"] .app-brand-logo { width: 34px; height: 34px; }
 :root[data-theme="light"] .app-content-area { padding: 20px 18px; }
 :root[data-theme="light"] :is(.card, .history-card, .player-card) { background: white; border: 1px solid var(--card-border); box-shadow: var(--shadow-sm); }
 :root[data-theme="light"] :is(.card, .history-card):hover { border-color: #beccef; box-shadow: var(--shadow-sm); }
