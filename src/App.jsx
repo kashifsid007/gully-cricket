@@ -950,7 +950,7 @@ export default function App() {
     <div className="app-container">
       <header className="app-toolbar">
         <div className="app-brand-mark" aria-label="Gully Cricket">
-          <img className="app-brand-logo" src="/favicon.svg" alt="" aria-hidden="true" />
+          <img className="app-brand-logo" src="./favicon.svg?v=2" alt="" aria-hidden="true" />
           <span>Gully Cricket</span>
         </div>
       </header>

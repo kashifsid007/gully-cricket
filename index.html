@@ -2,22 +2,33 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=2" />
+    <link rel="icon" type="image/png" sizes="32x32" href="./icon-32.png" />
+    <link rel="shortcut icon" href="./favicon.ico" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#f5f7fc" />
+    <meta name="theme-color" content="#171e2b" />
+    <meta name="application-name" content="Gully Cricket" />
+    <meta name="apple-mobile-web-app-title" content="Gully Cricket" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <title>Gully Cricket Scorer - Live Scoring & Test Match Engine</title>
     <meta name="description" content="A premium mobile scoring companion for your local street and gully cricket matches, featuring complete runs, wickets, extras, bowler changes, and test matches." />
     <script>
       (() => {
-        document.documentElement.dataset.theme = 'light';
-        document.documentElement.style.colorScheme = 'light';
+        document.documentElement.dataset.theme = 'broadcast';
+        document.documentElement.style.colorScheme = 'dark';
       })();
     </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div style="min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#171e2b;color:#f8fafc;font:800 1.2rem Arial,sans-serif">
+        <img src="./favicon.svg?v=2" width="88" height="88" alt="" />
+        <span>Gully Cricket</span>
+      </div>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
