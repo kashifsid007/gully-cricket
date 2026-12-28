@@ -88,7 +88,7 @@ export default function SetupScreen({ onSetupComplete, onViewHistory }) {
               onClick={() => setFormat('test')}
             >
               <h4 style={{ color: format === 'test' ? 'var(--primary)' : 'var(--text-primary)' }}>Test Format</h4>
-              <p>2 Innings per team, declare & Day Stumps</p>
+              <p>2 innings per team, declare & Day Stumps · 2-day limit</p>
             </button>
           </div>
 

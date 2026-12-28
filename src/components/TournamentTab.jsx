@@ -788,7 +788,7 @@ export default function TournamentTab({ onStartTournamentMatch }) {
                     <CheckCircle2 size={12} />
                     {isAssasinsWinner && `${team1Name} Won`}
                     {isBattleWinner && `${team2Name} Won`}
-                    {isTied && "Match Tied"}
+                    {isTied && (m.resultSummary?.toLowerCase().includes('draw') ? 'Match Drawn' : 'Match Tied')}
                   </div>
                 )}
               </div>

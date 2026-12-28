@@ -11,6 +11,7 @@ export default function SummaryScreen({
   inningsList,
   matchSettings,
   toss,
+  endedByTime,
   onResetMatch,
   onGoToHistory,
   onUndoResult,
@@ -44,6 +45,7 @@ export default function SummaryScreen({
   // Calculate result text
   const getMatchResult = () => {
     const isTest = matchSettings?.format === 'test';
+    if (isTest && endedByTime) return 'Match Drawn — two-day limit reached';
     
     if (isTest) {
       const playedInnings = inningsList.filter(inn => inn.balls > 0 || inn.runs > 0 || inn.declared || inn.wickets > 0 || inn.allOutForce);

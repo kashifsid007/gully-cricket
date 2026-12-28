@@ -12,6 +12,7 @@ import Navbar from './components/Navbar';
 import {
   getSyncClientId,
   getMatches,
+  isRealtimeEnabled,
   subscribeToMatches,
   subscribeToPlayers,
   updateTournamentMatchResult,
@@ -20,7 +21,7 @@ import {
 import { determineMatchOutcome } from './utils/matchOutcome';
 import { adjustInningsScore, captureInningsForUndo, createDeliveryRecord, restoreDeliveryHistory, restoreInningsForUndo } from './utils/deliveryHistory';
 import { canEnforceFollowOn, getFollowOnOrder, hasFollowOn } from './utils/testInnings';
-import { isMatchComplete } from './utils/matchCompletion';
+import { isMatchComplete, isTestDeadlineReached } from './utils/matchCompletion';
 
 // Deep cloning helper
 const cloneState = (stateObj) => JSON.parse(JSON.stringify(stateObj));
@@ -67,6 +68,18 @@ const createInnings = (battingTeam, bowlingTeam) => ensureInningsShape({
   overHistory: [],
 }, battingTeam, bowlingTeam);
 
+const finalizeExpiredTests = (matches) => matches.map((match) => {
+  if (match.status === 'Completed' || match.screen === 'SUMMARY'
+    || isMatchComplete(match.inningsList, match.matchSettings)
+    || !isTestDeadlineReached(match.matchSettings, match.startedAt)) return match;
+  const completedMatch = upsertMatch({ ...match, screen: 'SUMMARY', status: 'Completed' });
+  if (match.matchSettings?.tournamentId && match.matchSettings?.tournamentMatchId) {
+    updateTournamentMatchResult(match.matchSettings.tournamentId,
+      match.matchSettings.tournamentMatchId, 'tied', 'Match drawn (two-day limit reached)');
+  }
+  return completedMatch;
+});
+
 export default function App() {
   const [activeTab, setActiveTab] = useState('scorecard'); // 'scorecard', 'players', 'incomplete', 'history'
   const [screen, setScreen] = useState('SETUP'); // SETUP, TOSS, STRIKER_SETUP, GAME, SUMMARY, HISTORY
@@ -81,12 +94,16 @@ export default function App() {
   const [nonStrikerName, setNonStrikerName] = useState('');
   const [bowlerName, setBowlerName] = useState('');
   const [stumpsStatus, setStumpsStatus] = useState(null);
+  const [matchStartedAt, setMatchStartedAt] = useState(null);
+  const [clockNow, setClockNow] = useState(Date.now());
   
   // History stack for Undo
   const [history, setHistory] = useState([]);
   const [playerHighlight, setPlayerHighlight] = useState(null);
   const highlightId = useRef(0);
-  const matchComplete = isMatchComplete(inningsList, matchSettings);
+  const completedByPlay = isMatchComplete(inningsList, matchSettings);
+  const endedByTime = !completedByPlay && isTestDeadlineReached(matchSettings, matchStartedAt, clockNow);
+  const matchComplete = completedByPlay || endedByTime;
   const visibleScreen = matchComplete && (screen === 'GAME' || screen === 'STRIKER_SETUP') ? 'SUMMARY' : screen;
 
   useEffect(() => {
@@ -110,7 +127,23 @@ export default function App() {
   // Ref to avoid pushing state when navigating via popstate (browser back/forward)
   const isPopNavigating = useRef(false);
   const skipNextAutoSave = useRef(false);
-  const lastRemoteVersion = useRef(0);
+  const remoteMatchesReady = useRef(!isRealtimeEnabled());
+
+  useEffect(() => {
+    const updateClock = () => setClockNow(Date.now());
+    const interval = window.setInterval(updateClock, 30000);
+    window.addEventListener('focus', updateClock);
+    document.addEventListener('visibilitychange', updateClock);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener('focus', updateClock);
+      document.removeEventListener('visibilitychange', updateClock);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (remoteMatchesReady.current) finalizeExpiredTests(getMatches());
+  }, [clockNow]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = 'broadcast';
@@ -190,38 +223,41 @@ export default function App() {
 
   // Keep the badge and an open match synchronized with every connected device.
   useEffect(() => {
-    lastRemoteVersion.current = 0;
-    const unsubscribeMatches = subscribeToMatches((matches) => {
+    const unsubscribeMatches = subscribeToMatches((matches, { source }) => {
+      if (source === 'remote') {
+        remoteMatchesReady.current = true;
+        matches = finalizeExpiredTests(matches);
+      }
       const count = matches.filter(m => m.status !== 'Completed' && m.screen !== 'SUMMARY').length;
       setIncompleteCount(count);
 
-      if (!currentMatchId) return;
+      if (!currentMatchId || source !== 'remote') return;
       const sharedMatch = matches.find((match) => match.id === currentMatchId);
       if (!sharedMatch || sharedMatch._updatedBy === getSyncClientId()) return;
 
-      const remoteVersion = sharedMatch._updatedAt || 0;
-      if (remoteVersion <= lastRemoteVersion.current) return;
-      lastRemoteVersion.current = remoteVersion;
       skipNextAutoSave.current = true;
 
-      setMatchSettings(sharedMatch.matchSettings);
-      setToss(sharedMatch.toss);
+      const receivedMatch = sharedMatch;
+
+      setMatchStartedAt(receivedMatch.startedAt || null);
+      setMatchSettings(receivedMatch.matchSettings);
+      setToss(receivedMatch.toss);
       setInningsList(
-        restoreDeliveryHistory(sharedMatch.inningsList || [], sharedMatch.history || []).map((inn, idx) =>
+        restoreDeliveryHistory(receivedMatch.inningsList || [], receivedMatch.history || []).map((inn, idx) =>
           ensureInningsShape(
             inn,
-            idx % 2 === 0 ? sharedMatch.toss?.battingFirst : sharedMatch.toss?.bowlingFirst,
-            idx % 2 === 0 ? sharedMatch.toss?.bowlingFirst : sharedMatch.toss?.battingFirst
+            idx % 2 === 0 ? receivedMatch.toss?.battingFirst : receivedMatch.toss?.bowlingFirst,
+            idx % 2 === 0 ? receivedMatch.toss?.bowlingFirst : receivedMatch.toss?.battingFirst
           )
         )
       );
-      setCurrentInningsIndex(sharedMatch.currentInningsIndex || 0);
-      setStrikerName(sharedMatch.strikerName || '');
-      setNonStrikerName(sharedMatch.nonStrikerName || '');
-      setBowlerName(sharedMatch.bowlerName || '');
-      setStumpsStatus(sharedMatch.stumpsStatus || null);
-      setHistory(sharedMatch.history || []);
-      setScreen(sharedMatch.screen || 'GAME');
+      setCurrentInningsIndex(receivedMatch.currentInningsIndex || 0);
+      setStrikerName(receivedMatch.strikerName || '');
+      setNonStrikerName(receivedMatch.nonStrikerName || '');
+      setBowlerName(receivedMatch.bowlerName || '');
+      setStumpsStatus(receivedMatch.stumpsStatus || null);
+      setHistory(receivedMatch.history || []);
+      setScreen(receivedMatch.screen || 'GAME');
     });
 
     // Start the player listener at app launch so photos and squads are ready
@@ -258,11 +294,14 @@ export default function App() {
         screen: visibleScreen,
         status: matchComplete ? 'Completed' : (stumpsStatus || 'Incomplete')
       };
-      upsertMatch(matchData);
+      const savedMatch = upsertMatch(matchData);
+      if (savedMatch.startedAt && savedMatch.startedAt !== matchStartedAt) {
+        setMatchStartedAt(savedMatch.startedAt);
+      }
 
       // Auto-update tournament series result when match completes
       if (matchComplete && matchSettings?.competitionType === 'tournament' && matchSettings?.tournamentId && matchSettings?.tournamentMatchId) {
-        const outcome = determineMatchOutcome(inningsList, matchSettings, toss);
+        const outcome = determineMatchOutcome(inningsList, matchSettings, toss, endedByTime);
         if (outcome.winner) {
           updateTournamentMatchResult(
             matchSettings.tournamentId,
@@ -273,7 +312,7 @@ export default function App() {
         }
       }
     }
-  }, [currentMatchId, visibleScreen, matchComplete, inningsList, currentInningsIndex, strikerName, nonStrikerName, bowlerName, stumpsStatus, history, matchSettings, toss]);
+  }, [currentMatchId, visibleScreen, matchComplete, inningsList, currentInningsIndex, strikerName, nonStrikerName, bowlerName, stumpsStatus, history, matchSettings, toss, endedByTime, matchStartedAt]);
 
   // Save currentState to history
   const pushHistory = (currentList, currentIndex, striker, nonStriker, bowler, actionType = null) => {
@@ -292,6 +331,7 @@ export default function App() {
 
   // 1. Setup completed
   const handleSetupComplete = (settings) => {
+    setMatchStartedAt(null);
     setMatchSettings(settings);
     setCurrentMatchId(Date.now().toString());
     setStumpsStatus(null);
@@ -820,11 +860,15 @@ export default function App() {
     setStumpsStatus(null);
     setHistory([]);
     setCurrentMatchId(null);
+    setMatchStartedAt(null);
   };
 
   // Continue a match from History Screen or Incomplete Matches
   const handleContinueMatch = (match) => {
     if (!match) return;
+
+    skipNextAutoSave.current = true;
+    setMatchStartedAt(match.startedAt || null);
 
     const isTest = match.matchSettings?.format === 'test';
     const totalInningsCount = isTest ? 4 : 2;
@@ -888,6 +932,8 @@ export default function App() {
 
   // View Scorecard of a match
   const handleViewStats = (match) => {
+    skipNextAutoSave.current = true;
+    setMatchStartedAt(match.startedAt || null);
     setCurrentMatchId(match.id);
     setMatchSettings(match.matchSettings);
     setToss(match.toss);
@@ -912,6 +958,7 @@ export default function App() {
       else handleContinueMatch(existing);
       return;
     }
+    setMatchStartedAt(null);
     setToss(null);
     setInningsList([]);
     setCurrentInningsIndex(0);
@@ -1013,6 +1060,7 @@ export default function App() {
                 inningsList={inningsList}
                 matchSettings={matchSettings}
                 toss={toss}
+                endedByTime={endedByTime}
                 onResetMatch={handleResetMatch}
                 onGoToHistory={() => navigateTo('history', 'SUMMARY')}
                 onUndoResult={history.length > 0 ? handleUndo : undefined}

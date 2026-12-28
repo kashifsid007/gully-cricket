@@ -2,7 +2,15 @@ const inningsEnded = (innings) => Boolean(
   innings && (innings.wickets >= 10 || innings.allOutForce || innings.declared)
 );
 
-export function isMatchComplete(inningsList = [], matchSettings = {}) {
+export const TEST_MATCH_DURATION_MS = 2 * 24 * 60 * 60 * 1000;
+
+export function isTestDeadlineReached(matchSettings, startedAt, now = Date.now()) {
+  const start = Date.parse(startedAt || '');
+  return matchSettings?.format === 'test' && Number.isFinite(start)
+    && now >= start + TEST_MATCH_DURATION_MS;
+}
+
+export function isMatchComplete(inningsList = [], matchSettings = {}, startedAt, now = Date.now()) {
   if (!Array.isArray(inningsList) || !matchSettings) return false;
 
   if (matchSettings.format !== 'test') {
@@ -12,6 +20,8 @@ export function isMatchComplete(inningsList = [], matchSettings = {}) {
       || inningsEnded(second)
       || second.balls >= Number(matchSettings.overs || 0) * 6 && Number(matchSettings.overs) > 0;
   }
+
+  if (isTestDeadlineReached(matchSettings, startedAt, now)) return true;
 
   const [first, second, third, fourth] = inningsList;
   if (!first || !second || !third || !inningsEnded(first) || !inningsEnded(second)) return false;

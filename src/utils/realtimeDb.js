@@ -41,16 +41,9 @@ if (hasFirebaseConfig) {
   console.info('Firebase is not configured. The app is using local storage only.');
 }
 
-const clientId = (() => {
-  const key = 'gully_cricket_client_id';
-  const existing = sessionStorage.getItem(key);
-  if (existing) return existing;
-
-  const generated = globalThis.crypto?.randomUUID?.()
-    || `${Date.now()}_${Math.random().toString(36).slice(2)}`;
-  sessionStorage.setItem(key, generated);
-  return generated;
-})();
+// A fresh ID per tab prevents duplicated tabs from treating each other's writes as their own.
+const clientId = globalThis.crypto?.randomUUID?.()
+  || `${Date.now()}_${Math.random().toString(36).slice(2)}`;
 
 const channels = {
   matches: { listeners: new Set(), unsubscribe: null, seeded: false, fallback: [] },
@@ -82,13 +75,13 @@ const writeLocal = (type, value) => {
   }
 };
 
-const notify = (type, value) => {
-  channels[type].listeners.forEach((listener) => listener(value));
+const notify = (type, value, source = 'local') => {
+  channels[type].listeners.forEach((listener) => listener(value, { source }));
 };
 
-const cacheAndNotify = (type, value) => {
+const cacheAndNotify = (type, value, source = 'local') => {
   writeLocal(type, value);
-  notify(type, value);
+  notify(type, value, source);
 };
 
 const sortMatches = (matches) => [...matches].sort((a, b) => {
@@ -146,7 +139,7 @@ const startRemoteListener = (type) => {
 
     const saved = deserialize(type, snapshot.val());
     const value = type === 'tournament' ? extendAshesTestSeries(saved) : saved;
-    cacheAndNotify(type, value);
+    cacheAndNotify(type, value, 'remote');
     if (type === 'tournament' && value !== saved) {
       void runTransaction(dataRef, extendAshesTestSeries).catch((error) => {
         console.error('Could not extend the Ashes Test series.', error);
@@ -162,7 +155,7 @@ const subscribe = (type, listener, fallback) => {
   if (fallback !== undefined) channel.fallback = fallback;
 
   channel.listeners.add(listener);
-  listener(readLocal(type, channel.fallback));
+  listener(readLocal(type, channel.fallback), { source: 'cache' });
   startRemoteListener(type);
 
   return () => {

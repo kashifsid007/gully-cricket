@@ -1,7 +1,10 @@
 /**
  * Calculates match winner and result summary from inningsList and match settings
  */
-export const determineMatchOutcome = (inningsList = [], matchSettings = {}, toss = {}) => {
+export const determineMatchOutcome = (inningsList = [], matchSettings = {}, toss = {}, endedByTime = false) => {
+  if (matchSettings?.format === 'test' && endedByTime) {
+    return { winner: 'tied', winnerName: 'Draw', summary: 'Match drawn (two-day limit reached)' };
+  }
   if (!Array.isArray(inningsList) || inningsList.length === 0) {
     return { winner: null, summary: '' };
   }
