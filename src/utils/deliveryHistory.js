@@ -1,4 +1,5 @@
 const value = (number) => Number(number) || 0;
+export const MAX_UNDO_STEPS = 30;
 const score = (innings) => ({ runs: value(innings?.runs), wickets: value(innings?.wickets), balls: value(innings?.balls) });
 const sameScore = (left, right) => left.runs === right.runs && left.wickets === right.wickets && left.balls === right.balls;
 
@@ -125,6 +126,15 @@ export const restoreInningsForUndo = (snapshot, currentInningsList, priorHistory
     ...innings,
     deliveries: (currentInningsList[index]?.deliveries || []).slice(0, snapshot.deliveryCounts[index] || 0),
   }));
+};
+
+// Older saves can contain a full innings snapshot for every ball. Keep a useful
+// Undo window while retaining their delivery log for the scorecard.
+export const compactMatchHistory = (match) => {
+  const history = Array.isArray(match?.history) ? match.history : [];
+  if (history.length <= MAX_UNDO_STEPS) return match;
+  const inningsList = restoreDeliveryHistory(match.inningsList || [], history);
+  return { ...match, inningsList, history: history.slice(-MAX_UNDO_STEPS) };
 };
 
 export const describeDelivery = (delivery) => {

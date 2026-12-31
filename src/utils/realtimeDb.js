@@ -2,6 +2,7 @@ import { getApp, getApps, initializeApp } from '@firebase/app';
 import { getDatabase, onValue, ref, remove, runTransaction, set } from '@firebase/database';
 import { createMatchStart, recordFixtureStart } from './matchDates';
 import { extendAshesTestSeries } from './tournamentMigrations';
+import { compactMatchHistory, MAX_UNDO_STEPS } from './deliveryHistory';
 
 const ROOT_PATH = 'gully-cricket';
 
@@ -52,11 +53,22 @@ const channels = {
 };
 
 const cloneForDatabase = (value) => JSON.parse(JSON.stringify(value));
+const saveErrorListeners = new Set();
+const reportSaveError = (message) => saveErrorListeners.forEach((listener) => listener(message));
+export const subscribeToSaveErrors = (listener) => {
+  saveErrorListeners.add(listener);
+  return () => saveErrorListeners.delete(listener);
+};
 
 const readLocal = (type, fallback = channels[type].fallback) => {
   try {
     const value = localStorage.getItem(STORAGE_KEYS[type]);
     const saved = value ? JSON.parse(value) : fallback;
+    if (type === 'matches' && Array.isArray(saved)) {
+      const compacted = saved.map(compactMatchHistory);
+      if (compacted.some((match, index) => match !== saved[index])) writeLocal(type, compacted);
+      return compacted;
+    }
     if (type !== 'tournament') return saved;
     const migrated = extendAshesTestSeries(saved);
     if (migrated !== saved) writeLocal(type, migrated);
@@ -72,6 +84,7 @@ const writeLocal = (type, value) => {
     localStorage.setItem(STORAGE_KEYS[type], JSON.stringify(value));
   } catch (error) {
     console.error(`Could not cache ${type} data locally.`, error);
+    reportSaveError('Browser storage is full. Recent changes may not survive a reload. Free up storage on this device.');
   }
 };
 
@@ -80,6 +93,7 @@ const notify = (type, value, source = 'local') => {
 };
 
 const cacheAndNotify = (type, value, source = 'local') => {
+  if (type === 'matches') value = value.map(compactMatchHistory);
   writeLocal(type, value);
   notify(type, value, source);
 };
@@ -111,7 +125,26 @@ const deserialize = (type, value) => {
 
   const records = (Array.isArray(value) ? value.filter(Boolean) : Object.values(value || {}))
     .filter((item) => item && typeof item === 'object' && item.id);
-  return type === 'matches' ? sortMatches(records) : sortPlayers(records);
+  return type === 'matches' ? sortMatches(records.map(compactMatchHistory)) : sortPlayers(records);
+};
+
+const reconcileMatches = (remoteMatches) => {
+  const localById = new Map(getMatches().map((match) => [String(match.id), match]));
+  const remoteIds = new Set(remoteMatches.map((match) => String(match.id)));
+  const merged = remoteMatches.map((remoteMatch) => {
+    const localMatch = localById.get(String(remoteMatch.id));
+    if (!localMatch || Number(localMatch._updatedAt) <= Number(remoteMatch._updatedAt)) return remoteMatch;
+    // An older cloud response must not roll back a score recorded on this device.
+    void writeRemote(`matches/${localMatch.id}`, localMatch);
+    return localMatch;
+  });
+  for (const [id, localMatch] of localById) {
+    if (!remoteIds.has(id) && localMatch._updatedBy === clientId) {
+      void writeRemote(`matches/${id}`, localMatch);
+      merged.push(localMatch);
+    }
+  }
+  return sortMatches(merged);
 };
 
 const startRemoteListener = (type) => {
@@ -137,9 +170,19 @@ const startRemoteListener = (type) => {
       void set(ref(database, `${ROOT_PATH}/${type}/_initialized`), true);
     }
 
-    const saved = deserialize(type, snapshot.val());
+    const saved = type === 'matches'
+      ? reconcileMatches(deserialize(type, snapshot.val()))
+      : deserialize(type, snapshot.val());
     const value = type === 'tournament' ? extendAshesTestSeries(saved) : saved;
     cacheAndNotify(type, value, 'remote');
+    if (type === 'matches') {
+      for (const match of saved) {
+        const remoteMatch = snapshot.val()?.[match.id];
+        if (Array.isArray(remoteMatch?.history) && remoteMatch.history.length > MAX_UNDO_STEPS) {
+          void writeRemote(`matches/${match.id}`, match);
+        }
+      }
+    }
     if (type === 'tournament' && value !== saved) {
       void runTransaction(dataRef, extendAshesTestSeries).catch((error) => {
         console.error('Could not extend the Ashes Test series.', error);
@@ -167,6 +210,7 @@ const writeRemote = (path, value) => {
   if (!database) return Promise.resolve();
   return set(ref(database, `${ROOT_PATH}/${path}`), cloneForDatabase(value)).catch((error) => {
     console.error(`Firebase write failed for ${path}.`, error);
+    reportSaveError('Cloud sync failed. Check your connection; recent changes are saved only on this device.');
   });
 };
 
@@ -180,7 +224,7 @@ export const upsertMatch = (match) => {
   const matches = getMatches();
   const existingMatch = matches.find((item) => item.id === match.id);
   const startedAt = existingMatch?.startedAt || match.startedAt || (match.screen === 'GAME' ? new Date().toISOString() : null);
-  const syncedMatch = {
+  const syncedMatch = compactMatchHistory({
     ...match,
     startedAt,
     startTimeZone: existingMatch?.startTimeZone || Intl.DateTimeFormat().resolvedOptions().timeZone,
@@ -189,7 +233,7 @@ export const upsertMatch = (match) => {
       : match.date || existingMatch?.date || new Date().toLocaleString(),
     _updatedAt: Date.now(),
     _updatedBy: clientId,
-  };
+  });
   const index = matches.findIndex((item) => item.id === syncedMatch.id);
   const nextMatches = [...matches];
 

@@ -15,11 +15,12 @@ import {
   isRealtimeEnabled,
   subscribeToMatches,
   subscribeToPlayers,
+  subscribeToSaveErrors,
   updateTournamentMatchResult,
   upsertMatch,
 } from './utils/realtimeDb';
 import { determineMatchOutcome } from './utils/matchOutcome';
-import { adjustInningsScore, captureInningsForUndo, createDeliveryRecord, restoreDeliveryHistory, restoreInningsForUndo } from './utils/deliveryHistory';
+import { adjustInningsScore, captureInningsForUndo, createDeliveryRecord, MAX_UNDO_STEPS, restoreDeliveryHistory, restoreInningsForUndo } from './utils/deliveryHistory';
 import { canEnforceFollowOn, getFollowOnOrder, hasFollowOn } from './utils/testInnings';
 import { isMatchComplete, isTestDeadlineReached } from './utils/matchCompletion';
 
@@ -96,6 +97,9 @@ export default function App() {
   const [stumpsStatus, setStumpsStatus] = useState(null);
   const [matchStartedAt, setMatchStartedAt] = useState(null);
   const [clockNow, setClockNow] = useState(Date.now());
+  const [saveError, setSaveError] = useState('');
+
+  useEffect(() => subscribeToSaveErrors(setSaveError), []);
   
   // History stack for Undo
   const [history, setHistory] = useState([]);
@@ -148,7 +152,11 @@ export default function App() {
   useEffect(() => {
     document.documentElement.dataset.theme = 'broadcast';
     document.documentElement.style.colorScheme = 'dark';
-    window.localStorage.setItem(THEME_STORAGE_KEY, 'broadcast');
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, 'broadcast');
+    } catch (error) {
+      console.error('Could not save theme preference.', error);
+    }
 
     const themeColor = document.querySelector('meta[name="theme-color"]');
     themeColor?.setAttribute('content', '#171e2b');
@@ -326,7 +334,7 @@ export default function App() {
         nonStrikerName: nonStriker,
         bowlerName: bowler
       }
-    ]);
+    ].slice(-MAX_UNDO_STEPS));
   };
 
   // 1. Setup completed
@@ -1004,6 +1012,7 @@ export default function App() {
 
       {/* Scrollable content area: every screen shares exact same width & padding */}
       <main className="app-content-area">
+        {saveError && <div role="alert" style={{ padding: '12px', margin: '12px', background: '#5c322d', color: '#fff', borderRadius: '8px' }}>{saveError}</div>}
         {activeTab === 'scorecard' && (
           <>
             {screen === 'SETUP' && (

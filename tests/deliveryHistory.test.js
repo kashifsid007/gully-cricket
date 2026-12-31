@@ -1,9 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  captureInningsForUndo, createDeliveryRecord, describeDelivery,
+  captureInningsForUndo, compactMatchHistory, createDeliveryRecord, describeDelivery, MAX_UNDO_STEPS,
   getDeliveryCoverage, restoreDeliveryHistory, restoreInningsForUndo,
 } from '../src/utils/deliveryHistory.js';
+
+test('old match saves retain their score and recover deliveries while trimming undo snapshots', () => {
+  const history = Array.from({ length: MAX_UNDO_STEPS + 5 }, (_, balls) => ({
+    ...captureInningsForUndo([innings({ balls }), innings()]),
+    currentInningsIndex: 0,
+    strikerName: 'Aman', nonStrikerName: 'Rahul', bowlerName: 'Ali',
+  }));
+  const match = { inningsList: [innings({ balls: history.length }), innings()], history };
+  const compacted = compactMatchHistory(match);
+  assert.equal(compacted.history.length, MAX_UNDO_STEPS);
+  assert.equal(compacted.inningsList[0].balls, history.length);
+  assert.equal(compacted.inningsList[0].deliveries.length, history.length);
+  assert.equal(compacted.history[0], history[5]);
+  assert.equal(compactMatchHistory(compacted), compacted);
+});
 
 const innings = (changes = {}) => ({
   team: 'A', bowlingTeam: 'B', runs: 0, wickets: 0, balls: 0,
